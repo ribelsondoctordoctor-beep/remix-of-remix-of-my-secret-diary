@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My Secret Diary</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📖</text></svg>">
+<link href="vendor/fonts.css" rel="stylesheet">
+<script src="vendor/supabase.js"></script>
+<script src="vendor/tus.min.js"></script>
+<script src="vendor/mammoth.browser.min.js"></script>
+<script src="vendor/xlsx.full.min.js"></script>
+<script src="vendor/jszip.min.js"></script>
+<style>
+.hidden{display:none!important}
+#authApp{min-height:100vh;width:100%}
+#diaryApp{min-height:100vh}
+#authApp{--leather:#5a0f1c;--leather2:#3b0912;--gold:#e8c268;--paper:#fffdf7;--ink:#33291f;--mut:#7a6d5d;--line:#d8cdb8;--bad:#a4182d;--ok:#1a7a3a}
+*{box-sizing:border-box;margin:0;padding:0}
+#authApp{background:radial-gradient(ellipse at 50% 30%,#2a1b17,#120c0a);color:var(--ink);font-family:Karla,Arial,sans-serif;display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));overflow-x:hidden}
+#authApp .page{position:absolute;inset:0;background:var(--paper) repeating-linear-gradient(transparent,transparent 31px,var(--line) 32px);border-radius:4px 14px 14px 4px;box-shadow:0 20px 50px rgba(0,0,0,.6);border-left:3px double #e8a5a5;padding:26px 24px 20px 30px;overflow:auto}
+#authApp h2{font-family:"IM Fell English",Georgia,serif;font-weight:400;font-size:26px;line-height:32px;margin-bottom:2px}
+#authApp .sub{font-size:13px;color:var(--mut);line-height:32px}
+#authApp .tabs{display:flex;gap:4px;margin:10px 0 6px}
+#authApp .tabs button{flex:1;padding:8px 2px;border:none;border-bottom:2px solid transparent;background:none;font:700 12px Karla,sans-serif;color:var(--mut);cursor:pointer}
+#authApp .tabs button.on{color:var(--leather);border-color:var(--leather)}
+#authApp label{display:block;font-size:11px;font-weight:700;color:var(--mut);margin-top:8px;text-transform:uppercase;letter-spacing:.06em}
+#authApp input{width:100%;padding:10px 11px;margin-top:3px;border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,.85);font:15px Karla,sans-serif;color:var(--ink);outline:none}
+#authApp input:focus{border-color:var(--leather);box-shadow:0 0 0 3px rgba(90,15,28,.12)}
+#authApp .btn{width:100%;margin-top:14px;padding:12px;border:none;border-radius:10px;background:var(--leather);color:#fff;font:700 14px Karla,sans-serif;cursor:pointer}
+#authApp .btn:disabled{opacity:.55;cursor:wait}
+#authApp .btn.alt{background:none;color:var(--leather);border:1.5px solid var(--leather);margin-top:8px}
+#authApp .link{background:none;border:none;color:var(--leather);font:700 12px Karla,sans-serif;text-decoration:underline;cursor:pointer;margin-top:10px;display:block}
+#authApp .msg{font-size:12px;line-height:1.5;margin-top:10px;padding:8px 10px;border-radius:8px;display:none}
+#authApp .msg.err{display:block;background:#fde8ea;color:var(--bad)}
+#authApp .msg.ok{display:block;background:#e6f5ea;color:var(--ok)}
+#authApp .diary{display:flex;justify-content:space-between;align-items:center;gap:8px;background:rgba(255,255,255,.9);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px}
+#authApp .diary b{display:block;font-size:14px}
+#authApp .diary small{font-size:11px;color:var(--mut)}
+#authApp .diary code{font-size:12px;background:#f3e8d8;padding:1px 6px;border-radius:5px}
+#authApp .diary button{padding:7px 12px;border:none;border-radius:20px;background:var(--leather);color:#fff;font:700 12px Karla,sans-serif;cursor:pointer;flex-shrink:0}
+#authApp .warn{background:#fff3cd;color:#6b4e00;border-radius:8px;padding:10px;font-size:12px;line-height:1.5;margin-bottom:8px}
+#authApp .app{width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#authApp .colors{display:flex;gap:10px;margin-bottom:20px}
+#authApp .dot{width:32px;height:32px;border-radius:50%;border:2px solid #fff;cursor:pointer}
+#authApp .dot.active{outline:3px solid #c9a24b;outline-offset:2px}
+#authApp .book{position:relative;width:300px;height:430px;perspective:1600px;transition:width .9s ease,height .9s ease}
+#authApp .book.open{width:min(420px,100%);height:min(640px,calc(100svh - 32px))}
+#authApp .cover{width:300px;height:430px;position:absolute;left:0;top:0;z-index:2;background:#5a0f1f;border-radius:6px 10px 10px 6px;overflow:hidden;box-shadow:0 20px 40px rgba(0,0,0,.6);font-family:Georgia,serif;transform-origin:left center;transition:transform 1.1s cubic-bezier(.6,.05,.25,1),background .3s}
+#authApp .book.open .cover{transform:rotateY(-168deg);pointer-events:none}
+#authApp .cover::before{content:"";position:absolute;left:0;top:0;bottom:0;width:20px;background:linear-gradient(90deg,#2e060f,#8a1a30 45%,#3a0813);border-right:1px solid #c9a24b}
+#authApp .spine-lines{position:absolute;left:4px;top:0;bottom:0;width:14px;z-index:2;display:flex;flex-direction:column;justify-content:space-evenly}
+#authApp .spine-lines i{display:block;height:3px;background:#c9a24b;opacity:.8;border-radius:2px}
+#authApp .frame{position:absolute;inset:16px 16px 16px 34px;border:2px solid #c9a24b;border-radius:4px;pointer-events:none}
+#authApp .frame::before{content:"";position:absolute;inset:6px;border:1px solid #c9a24b;opacity:.7}
+#authApp .corner{position:absolute;width:55px;height:55px;color:#c9a24b;font-size:30px;line-height:1;z-index:2}
+#authApp .c1{top:24px;left:42px}
+#authApp .c2{top:24px;right:24px;transform:scaleX(-1)}
+#authApp .c3{bottom:24px;left:42px;transform:scaleY(-1)}
+#authApp .c4{bottom:24px;right:24px;transform:scale(-1)}
+#authApp .texts{text-align:center;color:#d8b96a;position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);padding:0 30px 0 48px;z-index:2}
+#authApp .top{font-size:15px;letter-spacing:1px}
+#authApp .title{font-size:58px;line-height:.95;margin:16px 0;color:#e8c87a}
+#authApp .bottom{position:absolute;bottom:38px;right:34px;font-size:22px;font-style:italic;color:#d8b96a;z-index:2}
+#authApp .clasp{position:absolute;right:-2px;top:50%;transform:translateY(-50%);width:58px;height:80px;z-index:5;cursor:pointer;background:linear-gradient(180deg,#e8c87a,#a67c2e,#e8c87a);border:2px solid #7a5a12;border-radius:10px 4px 4px 10px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(0,0,0,.5)}
+#authApp .keyhole{width:30px;height:30px;border-radius:50%;border:3px solid #6b4d0f;background:#1a050a;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#authApp .key{color:#e8c87a;font-size:18px;line-height:1;transform:rotate(-45deg);display:block}
+#authApp .clasp:active{transform:translateY(-50%) scale(.95)}
+#authApp .hint{margin-top:20px;color:#e8c87a;font-size:14px;text-align:center;font-family:Georgia,serif}
+#diaryApp{--bg:#e8e0d5;--card:#fffdf7;--ink:#33291f;--mut:#7a6d5d;--line:#d8cdb8;--chip:#f3e8d8;--acc:#5a0f1c;--nav:#2a1b17;--gold:#e8c268;--bad:#a4182d}
+#diaryApp *{box-sizing:border-box;margin:0;padding:0;font-family:Karla,Arial,sans-serif}
+#diaryApp{background:var(--bg);color:var(--ink)}
+#diaryApp button{cursor:pointer;border:none;font-size:inherit}
+#diaryApp input,#diaryApp textarea,#diaryApp select{outline:none;font-size:15px;color:var(--ink)}
+#diaryApp header{position:sticky;top:0;z-index:9;background:var(--nav);color:#fff;padding:max(10px,env(safe-area-inset-top)) 14px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;max-width:760px;margin:0 auto}
+#diaryApp header b{font:400 18px "IM Fell English",Georgia,serif;color:var(--gold)}
+#diaryApp header button{background:none;color:#fff;font-size:18px;padding:4px}
+#diaryApp .dapp{max-width:760px;margin:0 auto;padding-bottom:calc(90px + env(safe-area-inset-bottom));min-height:100vh}
+#diaryApp .pill{padding:7px 12px;border-radius:20px;background:var(--chip);color:var(--ink);font-size:12px;font-weight:700}
+#diaryApp .pill.bad{color:var(--bad)}
+#diaryApp .pill:disabled{opacity:.4}
+#diaryApp .tag{display:inline-block;background:var(--chip);border-radius:20px;padding:4px 10px;margin:4px 4px 0 0;font-size:11px}
+#diaryApp .search{margin:12px 16px 0}
+#diaryApp .search input{width:100%;padding:11px 14px;border-radius:20px;border:1px solid var(--line);background:var(--card)}
+#diaryApp .msg{font-size:12px;color:var(--mut);padding:6px 16px;min-height:8px}
+#diaryApp .note{margin:12px 16px;padding:12px;border:1px dashed var(--acc);border-radius:10px;font-size:13px;line-height:1.6;text-align:center;background:var(--card)}
+#diaryApp .card{margin:12px 16px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+#diaryApp .card input,#diaryApp .card textarea,#diaryApp .card select{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:8px;background:var(--bg)}
+#diaryApp .card textarea{min-height:90px;line-height:28px;resize:vertical}
+#diaryApp .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+#diaryApp .btn{width:100%;padding:12px;border-radius:10px;background:var(--acc);color:#fff;font-weight:700;margin-top:10px}
+#diaryApp .btn:disabled{opacity:.5}
+#diaryApp .btn2{display:block;text-align:center;text-decoration:none;width:100%;padding:12px;border-radius:10px;border:1.5px solid var(--acc);color:var(--acc);background:var(--card);font-weight:700;margin-top:10px}
+#diaryApp .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;padding:14px 16px}
+@media(min-width:600px){#diaryApp .grid{grid-template-columns:repeat(3,1fr)}}
+#diaryApp .paper{background:var(--card) repeating-linear-gradient(transparent,transparent 27px,var(--line) 28px);border-left:3px double #e8a5a5;border-radius:8px;padding:12px;box-shadow:0 4px 14px rgba(0,0,0,.12);cursor:pointer}
+#diaryApp .paper h3{font:400 17px "IM Fell English",Georgia,serif;margin:8px 0 4px}
+#diaryApp .paper p{font-size:12px;line-height:28px;color:var(--mut)}
+#diaryApp .sm{font-size:11px;color:var(--mut);display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
+#diaryApp .empty{text-align:center;color:var(--mut);padding:24px;grid-column:1/-1}
+#diaryApp .nav{position:fixed;bottom:0;left:0;right:0;max-width:760px;margin:0 auto;background:var(--nav);display:flex;z-index:20;padding-bottom:env(safe-area-inset-bottom)}
+#diaryApp .nav button{flex:1;padding:10px 2px;font-size:11px;background:none;color:#aaa}
+#diaryApp .nav button span{display:block;font-size:20px}
+#diaryApp .nav button.on{color:var(--gold);font-weight:800}
+#diaryApp .cn{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;gap:8px}
+#diaryApp .cn input{border:1px solid var(--line);border-radius:20px;padding:8px;background:var(--card)}
+#diaryApp .bub{margin:10px 16px;border-left:4px solid var(--gold);background:var(--card);padding:10px;border-radius:0 10px 10px 0}
+#diaryApp .bub.mine{border-color:var(--acc)}
+#diaryApp .bub p{line-height:24px;margin:4px 0;white-space:pre-wrap}
+#diaryApp .chips{display:flex;gap:6px;overflow:auto;padding:10px 16px}
+#diaryApp .chip{white-space:nowrap;padding:7px 12px;border-radius:20px;background:var(--chip);color:var(--ink);font-size:12px}
+#diaryApp .chip.on{background:var(--acc);color:#fff}
+#diaryApp .fl{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+#diaryApp .fr{display:flex;gap:10px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px;cursor:pointer}
+#diaryApp .ic{font-size:20px}
+#diaryApp .fi{min-width:0}
+#diaryApp .fi b{display:block;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#diaryApp .fi small{font-size:11px;color:var(--mut)}
+#diaryApp #modal{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}
+#diaryApp #mc{background:var(--card);border-radius:12px;padding:16px;max-width:520px;width:100%;max-height:88vh;overflow:auto}
+#diaryApp #mc h2{font:400 24px "IM Fell English",Georgia,serif}
+#diaryApp .tx{white-space:pre-wrap;line-height:28px;margin:12px 0;font-size:14px}
+#diaryApp #mc img,#diaryApp #mc video{width:100%;border-radius:8px;margin-top:10px}
+#diaryApp #mc audio{width:100%;margin-top:10px}
+#diaryApp .notebook-page{position:relative;min-height:360px;margin:14px 0;padding:0 14px 30px 48px;border:1px solid var(--line);border-radius:5px;background-color:var(--card);background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 29px,var(--line) 30px);background-position:0 0;box-shadow:0 3px 12px rgba(0,0,0,.12);font-family:Georgia,serif;font-size:15px;line-height:30px;white-space:pre-wrap;overflow-wrap:anywhere;box-decoration-break:clone}
+#diaryApp .notebook-page:before{content:"";position:absolute;left:32px;top:0;bottom:0;border-left:2px solid #d98b8b;opacity:.8}
+#diaryApp .upload-queue{margin:8px 16px 12px;padding:10px;background:var(--card);border:1px solid var(--line);border-radius:10px}
+#diaryApp .upload-item{padding:8px 0;border-bottom:1px solid var(--line)}#diaryApp .upload-item:last-child{border-bottom:0}
+#diaryApp .upload-track{height:7px;background:var(--chip);border-radius:10px;overflow:hidden;margin-top:5px}#diaryApp .upload-fill{height:100%;background:#27834a;width:0;transition:width .2s}
+#diaryApp #audioDock{position:fixed;z-index:60;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom));max-width:760px;margin:0 auto;padding:9px 12px;background:var(--nav);color:#fff;box-shadow:0 -3px 14px rgba(0,0,0,.22);display:flex;align-items:center;gap:8px}
+#diaryApp #audioDock .audio-info{min-width:0;flex:1;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#diaryApp #audioDock audio{width:100%;max-width:360px}#diaryApp #audioDock button{background:#5a0f1c;color:#fff;border-radius:8px;padding:8px 10px;font-weight:bold}
+#diaryApp #x{position:sticky;top:0;float:right;background:var(--chip);border-radius:50%;width:30px;height:30px}
+#diaryApp .rec{background:#fde8ea!important;color:var(--bad)!important}
+
+/* Etapa 1: bloqueio local, cabeçalho e tema */
+#pinGate{position:fixed;inset:0;z-index:1000;background:rgba(18,12,10,.97);display:flex;align-items:center;justify-content:center;padding:20px;font-family:Karla,Arial,sans-serif}
+#pinGate.hidden{display:none!important}#pinCard{width:min(390px,100%);background:#fffdf7;color:#33291f;border-radius:14px;padding:24px;box-shadow:0 20px 60px #0008;text-align:center}
+#pinCard h2{font:400 27px Georgia,serif;margin:8px 0}#pinCard p{font-size:13px;color:#7a6d5d;line-height:1.5;margin:8px 0 14px}
+#pinInput,#pinConfirm{width:100%;padding:13px;border:1px solid #d8cdb8;border-radius:9px;font:700 20px Karla,sans-serif;letter-spacing:4px;text-align:center;text-transform:uppercase;margin:5px 0;color:#33291f;background:#fff}
+#pinSubmit{width:100%;padding:12px;border:0;border-radius:9px;background:#5a0f1c;color:#fff;font-weight:700;margin-top:10px;cursor:pointer}
+#pinError{color:#a4182d;font-size:12px;min-height:18px;margin-top:8px}
+#diaryApp header .head-actions{display:flex;align-items:center;gap:4px;flex-shrink:0}
+#diaryApp header .head-actions button{font-size:19px;min-width:30px}
+#diaryApp #net{font-size:11px}
+#diaryApp.theme-dark{--bg:#171514;--card:#262220;--ink:#f0e8dc;--mut:#b8aa98;--line:#51463d;--chip:#39312b;--acc:#bd7180;--nav:#100d0c;--gold:#e8c268}
+#diaryApp.theme-dark .paper{box-shadow:0 4px 14px rgba(0,0,0,.35)}
+#diaryApp.theme-dark .card input,#diaryApp.theme-dark .card textarea,#diaryApp.theme-dark .card select{background:#1d1a18;color:var(--ink)}
+</style>
+</head>
+<body>
+<div id="authApp">
+
+<div class="app">
+<div class="colors" id="colors">
+ <div class="dot active" style="background:#5a0f1f" data-c="#5a0f1f"></div>
+ <div class="dot" style="background:#12294a" data-c="#12294a"></div>
+ <div class="dot" style="background:#173a26" data-c="#173a26"></div>
+ <div class="dot" style="background:#4a1e35" data-c="#4a1e35"></div>
+ <div class="dot" style="background:#111" data-c="#111111"></div>
+</div>
+<div class="book" id="book">
+ <div class="cover" id="cover">
+  <div class="spine-lines"><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="frame"></div>
+  <div class="corner c1">❦</div><div class="corner c2">❦</div><div class="corner c3">❦</div><div class="corner c4">❦</div>
+  <div class="texts"><div class="top">Memories and Secrets</div><div class="title">My<br>Secret<br>Diary</div></div>
+  <div class="bottom">RMVP</div>
+  <div class="clasp" id="clasp" role="button" tabindex="0" aria-label="Abrir o diário"><div class="keyhole"><span class="key">🗝️</span></div></div>
+ </div>
+
+ <div class="page" id="pg">
+  <div id="v-auth">
+   <h2>Bem-vindo(a)</h2>
+   <div class="sub" id="sub">Entra para abrir o teu diário.</div>
+   <div class="warn hidden" id="cfgWarn">Falta configurar o Supabase no início do script.</div>
+   <div class="tabs" id="tabs"><button data-m="login" class="on">Entrar</button><button data-m="owner">Criar diário</button><button data-m="guest">Tenho um KEY</button></div>
+   <form id="f" novalidate>
+    <div id="fName"><label for="name">O teu nome</label><input id="name" autocomplete="name" maxlength="40"></div>
+    <div id="fKey"><label for="key">KEY do diário</label><input id="key" placeholder="KEY-XXXXXXXX" autocapitalize="characters" autocomplete="off"></div>
+    <div><label for="email">Email</label><input id="email" type="email" autocomplete="email"></div>
+    <div><label for="pass">Senha</label><input id="pass" type="password" autocomplete="current-password"></div>
+    <div id="fPass2"><label for="pass2">Repetir senha</label><input id="pass2" type="password" autocomplete="new-password"></div>
+    <button class="btn" id="go" type="submit">Entrar</button>
+    <button class="link" id="forgot" type="button">Esqueci a senha</button>
+   </form>
+   <div class="msg" id="msg" role="status"></div>
+  </div>
+
+  <div id="v-recover" class="hidden">
+   <h2>Nova senha</h2><div class="sub">Escolhe uma senha nova para a tua conta.</div>
+   <form id="fr" novalidate><label for="np">Nova senha (mín. 8 caracteres)</label><input id="np" type="password" autocomplete="new-password"><button class="btn" type="submit">Guardar senha</button></form>
+   <div class="msg" id="msgR"></div>
+  </div>
+
+  <div id="v-home" class="hidden">
+   <h2 id="hi">Olá</h2><div class="sub">Os teus diários</div>
+   <div id="list"></div>
+   <form id="fn" novalidate><label for="dn">Criar um novo diário</label><input id="dn" placeholder="Nome do diário" maxlength="60"><button class="btn alt" type="submit">+ Criar diário</button></form>
+   <form id="fj" novalidate><label for="jk">Entrar noutro diário com KEY</label><input id="jk" placeholder="KEY-XXXXXXXX" autocapitalize="characters" autocomplete="off"><button class="btn alt" type="submit">Entrar com KEY</button></form>
+   <div class="msg" id="msgH"></div>
+   <button class="link" id="out" type="button">Terminar sessão</button>
+  </div>
+ </div>
+</div>
+<p class="hint" id="hint">🔒 Clica na chave para abrir</p>
+</div>
+
+</div>
+<div id="pinGate" class="hidden" role="dialog" aria-modal="true" aria-labelledby="pinTitle">
+ <div id="pinCard"><div style="font-size:34px">🔒</div><h2 id="pinTitle">Protege o teu diário</h2><p id="pinHelp">Cria um código local com exatamente 8 letras e/ou números. Este código não é a senha da tua conta.</p>
+ <form id="pinForm"><input id="pinInput" type="password" minlength="8" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="8 caracteres" required pattern="[A-Za-z0-9]{8}"><input id="pinConfirm" class="hidden" type="password" minlength="8" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="Confirma o código" pattern="[A-Za-z0-9]{8}"><button id="pinSubmit" type="submit">Continuar</button></form><button id="pinBack" class="btn2 hidden" type="button" data-a="pinBack" style="width:100%;margin-top:10px">← Voltar às Definições</button><div id="pinError" role="alert"></div></div>
+</div>
+<div id="diaryApp" class="hidden">
+
+<div class="dapp">
+<header><button data-a="back" aria-label="Voltar">←</button><div style="flex:1;min-width:0"><b id="dtitle">A carregar…</b><div class="sm" style="color:#bbb"><span id="role"></span><span id="dkey"></span><span id="net" aria-live="polite">📶</span></div></div><div class="head-actions"><button id="themeToggle" aria-label="Alternar tema" title="Tema claro/escuro">🌙</button><button id="col" aria-label="Mudar cor" title="Cor da interface">🎨</button><button id="settingsBtn" aria-label="Definições" title="Definições">⚙️</button><button id="lockBtn" aria-label="Bloquear aplicativo" title="Bloquear agora">🔒</button></div></header>
+<div class="search"><input id="q" placeholder="🔍 Pesquisar neste separador…" autocomplete="off"></div>
+<div class="msg" id="dmsg"></div><div id="uploadQueue" class="upload-queue hidden" aria-live="polite"></div>
+
+<section id="t-diario">
+ <div class="note hidden" id="n-own">👤 Estás como <b>Dono</b>: escreves, editas e apagas páginas. Dá o KEY (no topo) a quem queres convidar.</div>
+ <div class="note hidden" id="n-gst">👥 Estás como <b>Convidado</b>: lês o Diário, conversas no Chat, escreves Reflexos e guardas Momentos.</div>
+ <div class="card hidden" id="ed-diario"><b>✍️ Escrever no Diário</b><input id="dT" placeholder="Título da página"><select id="dM"></select><textarea id="dX" placeholder="Escreve a tua página…"></textarea><div class="row"><button class="pill" data-a="pick" data-i="diario">📎 Ficheiros</button><button class="pill" data-a="rec" data-i="diario">🎙️ Gravar voz</button><input type="file" id="f-diario" multiple class="hidden"></div><div id="pv-diario"></div><button class="btn" data-a="savePage">💾 Guardar página</button><button class="btn2 hidden" id="cx-diario" data-a="cancelPage">Cancelar edição</button></div>
+ <div class="grid" id="l-diario"></div>
+</section>
+
+<section id="t-chat" class="hidden">
+ <div class="cn"><button class="pill" data-a="prevDay">‹ Anterior</button><input type="date" id="dp"><button class="pill" data-a="nextDay" id="nx">Seguinte ›</button></div>
+ <div class="sm" style="padding:0 16px"><span id="cd"></span><button class="pill" data-a="today">Hoje</button></div>
+ <div id="l-chat"></div>
+ <div class="card" id="cmp"><textarea id="cX" placeholder="Escreve uma mensagem…"></textarea><div class="row"><button class="pill" data-a="pick" data-i="chat">📎 Anexar</button><button class="pill" data-a="rec" data-i="chat">🎙️ Gravar voz</button><input type="file" id="f-chat" multiple class="hidden"></div><div id="pv-chat"></div><button class="btn" data-a="sendChat">➤ Enviar</button></div>
+</section>
+
+<section id="t-reflexos" class="hidden">
+ <div class="note hidden" id="n-rfo">👁️ <b>Dono: só visualização.</b> Os Reflexos são escritos pelos convidados.</div>
+ <div class="card hidden" id="ed-reflexos"><b>✨ Novo Reflexo</b><input id="rS" placeholder="Subtítulo (opcional)"><select id="rM"></select><textarea id="rX" placeholder="Escreve o teu reflexo…"></textarea><div class="row"><button class="pill" data-a="pick" data-i="reflexos">📎 Ficheiros</button><input type="file" id="f-reflexos" multiple class="hidden"></div><div id="pv-reflexos"></div><button class="btn" data-a="saveReflex">💾 Guardar reflexo</button><button class="btn2 hidden" id="cx-reflexos" data-a="cancelReflex">Cancelar edição</button></div>
+ <div class="grid" id="l-reflexos"></div>
+</section>
+
+<section id="t-momentos" class="hidden">
+ <div class="chips" id="chips"></div>
+ <div class="card"><b>🎞️ Guardar Momento</b><input id="mC" placeholder="Legenda"><div class="row"><button class="pill" data-a="pick" data-i="momentos">📎 Escolher ficheiros</button><input type="file" id="f-momentos" multiple class="hidden"></div><div id="pv-momentos"></div><button class="btn" data-a="saveMoment">Guardar Momento</button></div>
+ <div class="sm" style="padding:0 16px" id="mcount"></div>
+ <div class="grid" id="l-momentos"></div>
+</section>
+</div>
+
+<div class="nav"><button class="on" data-a="tab" data-i="diario"><span>📖</span>Diário</button><button data-a="tab" data-i="chat"><span>💬</span>Chat</button><button data-a="tab" data-i="reflexos"><span>✨</span>Reflexos</button><button data-a="tab" data-i="momentos"><span>🎞️</span>Momentos</button></div>
+<div id="modal" class="hidden"><div id="mc"></div></div><div id="audioDock" class="hidden"><div class="audio-info" id="audioName">A reproduzir</div><audio id="persistentAudio" controls></audio><button type="button" data-a="closeAudio" aria-label="Fechar leitor de áudio">✕</button></div>
+
+</div>
+
+<script>
+const SUPABASE_URL='https://nxfmcrqorujuppoacshm.supabase.co';
+const SUPABASE_ANON_KEY='sb_publishable_gbULr7zK3CU6jGIDhLrVDg_uZD38tSq';
+const OPEN_DIARY=d=>startDiary(d.id);
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const configured=!SUPABASE_URL.startsWith('COLE')&&!SUPABASE_ANON_KEY.startsWith('COLE');
+let mode='login',session=null,signingUp=false,serviceAvailable=null;
+const accountId=()=>session?.user?.id||null;
+const activeRequests=new Set(),activeUploads=new Set();
+async function serviceFetch(input,init={}){
+ const uid=accountId(),controller=new AbortController();activeRequests.add(controller);
+ const abort=()=>controller.abort();init.signal?.addEventListener('abort',abort,{once:true});
+ const timer=setTimeout(abort,20000);
+ try{const response=await fetch(input,{...init,signal:controller.signal});const url=typeof input==='string'?input:input?.url||String(input);if(accountId()===uid&&(response.status>=500||!/\/auth\/v1\//.test(url))){serviceAvailable=response.status<500;updateBadge()}return response}
+ catch(e){if(accountId()===uid){serviceAvailable=false;updateBadge()}throw e}
+ finally{clearTimeout(timer);activeRequests.delete(controller);init.signal?.removeEventListener('abort',abort)}
+}
+const sb=configured?supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{global:{fetch:serviceFetch}}):null;
+function cancelAccountWork(){for(const c of activeRequests)c.abort();for(const u of activeUploads)u.abort();activeUploads.clear()}
+const pendingSignupKey=email=>'msd_signup_v2:'+String(email||'').trim().toLowerCase();
+const deleteJobKey=()=>accountId()?'msd_delete_diary_job_v2:'+accountId():null;
+
+
+function show(id,kind,text){const m=$('#'+id);m.className='msg '+kind;m.textContent=text}
+function clear(id){$('#'+id).className='msg';$('#'+id).textContent=''}
+function view(v){['auth','recover','home'].forEach(x=>$('#v-'+x).classList.toggle('hidden',x!==v))}
+function friendly(e){const m=(e&&e.message)||'';
+ if(/Invalid login/i.test(m))return'Email ou senha incorretos.';
+ if(/already registered|already been registered/i.test(m))return'Já existe uma conta com este email. Usa “Entrar”.';
+ if(/Email not confirmed/i.test(m))return'Confirma primeiro o teu email (verifica a caixa de entrada).';
+ if(/KEY inválido/i.test(m))return'Esse KEY não existe. Confirma com o dono do diário.';
+ if(/rate limit|too many/i.test(m))return'Demasiadas tentativas. Espera um pouco e tenta de novo.';
+ if(/Password should/i.test(m))return'A senha é demasiado fraca. Usa pelo menos 8 caracteres.';
+ if(/fetch|network|timeout|abort|load failed/i.test(m))return'O serviço está indisponível. Os dados já sincronizados não foram apagados. Tenta novamente mais tarde.';
+ return m||'Ocorreu um erro. Tenta de novo.'}
+
+/* Bloqueio local: verificador SHA-256 guardado neste dispositivo */
+let pinMode='create',pinUnlocked=false,uploadActive=false;
+const pinKey='msd_pin_v1';
+const pinHash=async(value,salt)=>{const bytes=new TextEncoder().encode(salt+':'+value.toUpperCase());const digest=await crypto.subtle.digest('SHA-256',bytes);return [...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,'0')).join('')};
+function pinGate(){pinUnlocked=false;const exists=!!localStorage.getItem(pinKey);pinMode=exists?'unlock':'create';$('#pinBack').classList.add('hidden');$('#pinTitle').textContent=exists?'Introduz o teu código':'Cria o teu código local';$('#pinHelp').textContent=exists?'Introduz o teu código de 8 caracteres para abrir o aplicativo.':'Cria um código com exatamente 8 letras e/ou números. Este código fica guardado apenas neste dispositivo.';$('#pinConfirm').classList.toggle('hidden',exists);$('#pinInput').value='';$('#pinConfirm').value='';$('#pinInput').placeholder=exists?'O teu código':'8 caracteres';$('#pinSubmit').textContent=exists?'Desbloquear':'Guardar código';$('#pinError').textContent='';$('#pinGate').classList.remove('hidden');setTimeout(()=>$('#pinInput').focus(),100)}
+function hidePin(){pinUnlocked=true;$('#pinGate').classList.add('hidden');if(session&&$('#diaryApp').classList.contains('hidden')&&!$('#v-auth').classList.contains('hidden'))setTimeout(afterLogin,0)}
+$('#pinForm').addEventListener('submit',async e=>{e.preventDefault();const value=$('#pinInput').value.trim();if(!/^[A-Za-z0-9]{8}$/.test(value))return $('#pinError').textContent='O código deve ter exatamente 8 letras e/ou números.';
+ try{if(pinMode==='create'||pinMode==='change'){if($('#pinConfirm').value.trim()!==value)return $('#pinError').textContent='Os códigos não coincidem.';const salt=crypto.randomUUID();const hash=await pinHash(value,salt);localStorage.setItem(pinKey,JSON.stringify({salt,hash}));hidePin()}
+ else{const saved=JSON.parse(localStorage.getItem(pinKey)||'null');if(!saved||await pinHash(value,saved.salt)!==saved.hash)return $('#pinError').textContent='Código incorreto. Tenta novamente.';hidePin()}}
+ catch(err){$('#pinError').textContent='Não foi possível guardar/verificar o código neste navegador.'}});
+function lockApp(){stopRecording(true);clearMedia();pinGate()}
+function open(){if($('#book').classList.contains('open'))return;$('#book').classList.add('open');$('#colors').classList.add('hidden');$('#hint').classList.add('hidden');setTimeout(()=>{$('#cover').classList.add('hidden');pinGate()},1150)}
+$('#clasp').addEventListener('click',open);
+$('#clasp').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}});
+function setColor(c){document.querySelectorAll('.dot').forEach(d=>d.classList.toggle('active',d.dataset.c===c));$('#cover').style.background=c;$('#authApp').style.setProperty('--leather',c);try{localStorage.setItem('capaCor',c)}catch(e){}}
+$('#colors').addEventListener('click',e=>{const d=e.target.closest('.dot');if(d)setColor(d.dataset.c)});
+try{const c=localStorage.getItem('capaCor');if(c)setColor(c)}catch(e){}
+
+/* Modos do formulário */
+function setMode(m){mode=m;
+ document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+ $('#fName').classList.toggle('hidden',m==='login');
+ $('#fKey').classList.toggle('hidden',m!=='guest');
+ $('#fPass2').classList.toggle('hidden',m==='login');
+ $('#forgot').classList.toggle('hidden',m!=='login');
+ $('#pass').autocomplete=m==='login'?'current-password':'new-password';
+ $('#go').textContent={login:'Entrar',owner:'Criar conta e diário',guest:'Criar conta e entrar'}[m];
+ $('#sub').textContent={login:'Entra para abrir o teu diário.',owner:'Cria a tua conta de Dono. Recebes um KEY para convidar pessoas.',guest:'Cria a tua conta de Convidado com o KEY que recebeste.'}[m];
+ clear('msg')}
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)});
+setMode('login');
+if(!configured)$('#cfgWarn').classList.remove('hidden');
+
+/* Entrar / criar conta */
+$('#f').addEventListener('submit',async e=>{e.preventDefault();clear('msg');
+ if(!configured)return show('msg','err','Configura primeiro o Supabase (ver aviso acima).');
+ const email=$('#email').value.trim(),pass=$('#pass').value,name=$('#name').value.trim(),key=$('#key').value.trim().toUpperCase();
+ if(!/^\S+@\S+\.\S+$/.test(email))return show('msg','err','Escreve um email válido.');
+ if(mode!=='login'){
+  if(!name)return show('msg','err','Escreve o teu nome.');
+  if(pass.length<8)return show('msg','err','A senha deve ter pelo menos 8 caracteres.');
+  if(pass!==$('#pass2').value)return show('msg','err','As senhas não coincidem.');
+  if(mode==='guest'&&!/^KEY-[A-Z0-9]{4,}$/.test(key))return show('msg','err','Escreve o KEY no formato KEY-XXXXXXXX.');
+ } else if(!pass)return show('msg','err','Escreve a senha.');
+ const btn=$('#go');btn.disabled=true;
+ try{
+  if(mode==='login'){
+   const{error}=await sb.auth.signInWithPassword({email,password:pass});if(error)throw error;
+  }else{
+   const signupMode=mode;signingUp=true;
+   let result;try{result=await sb.auth.signUp({email,password:pass,options:{data:{name},emailRedirectTo:location.href.split('#')[0]}})}finally{signingUp=false}
+   const{data,error}=result;if(error)throw error;
+   if(data.user?.id)localStorage.setItem(pendingSignupKey(email),JSON.stringify({userId:data.user.id,kind:signupMode==='guest'?'join':'create',key}));
+   if(!data.session){setMode('login');$('#email').value=email;show('msg','ok','Confirma o teu email antes de entrar. Se já tens conta, usa “Entrar”.');btn.disabled=false;return}
+   setTimeout(afterLogin,0);
+  }
+ }catch(err){show('msg','err',friendly(err))}
+ btn.disabled=false});
+
+$('#forgot').addEventListener('click',async()=>{clear('msg');const email=$('#email').value.trim();
+ if(!configured)return show('msg','err','Configura primeiro o Supabase.');
+ if(!/^\S+@\S+\.\S+$/.test(email))return show('msg','err','Escreve o teu email e toca outra vez em “Esqueci a senha”.');
+ const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.href.split('#')[0]});
+ show('msg',error?'err':'ok',error?friendly(error):'Se o email existir, enviámos um link para criares uma senha nova.')});
+
+$('#fr').addEventListener('submit',async e=>{e.preventDefault();const p=$('#np').value;
+ if(p.length<8)return show('msgR','err','A senha deve ter pelo menos 8 caracteres.');
+ const{error}=await sb.auth.updateUser({password:p});
+ if(error)return show('msgR','err',friendly(error));
+ show('msgR','ok','Senha alterada!');setTimeout(()=>afterLogin(),900)});
+
+/* Depois de entrar */
+let loginWork=null;
+async function afterLogin(){
+ const uid=accountId();if(!uid||signingUp||loginWork===uid)return;loginWork=uid;
+ try{
+  if(navigator.onLine&&!await verifyAccount())return;if(accountId()!==uid)return;
+  view('home');$('#list').innerHTML='';$('#hi').textContent='Olá, '+(session.user.email||'');
+  const cachedHome=await idbGet('home');if(accountId()!==uid)return;if(cachedHome)renderHomeList(cachedHome.rows);
+  const k=pendingSignupKey(session.user.email);let pending=null;try{pending=JSON.parse(localStorage.getItem(k)||'null')}catch(e){}
+  if(pending?.userId===uid){
+   const result=pending.kind==='join'?await sb.rpc('join_diary',{p_key:pending.key}):await sb.rpc('create_diary',{p_name:'O Meu Diário'});
+   if(accountId()!==uid)return;if(result.error)show('msgH','err',friendly(result.error));else localStorage.removeItem(k);
+  }
+  const jobKey=deleteJobKey();let job=null;try{job=JSON.parse(localStorage.getItem(jobKey)||'null')}catch(e){}
+  if(job?.userId===uid&&navigator.onLine&&confirm('Existe uma eliminação interrompida na tua conta. Queres retomá-la?'))await runDiaryDeletion(job);
+  if(accountId()===uid)await loadHome();
+ }finally{if(loginWork===uid)loginWork=null}
+}
+
+async function loadHome(){
+ const uid=accountId();if(!uid)return;
+ const[{data:prof},{data:rows,error}]=await Promise.all([
+  sb.from('profiles').select('name').eq('id',uid).maybeSingle(),
+  sb.from('members').select('role,diaries(id,name,key)').eq('user_id',uid).order('joined_at')]);
+ if(accountId()!==uid)return;
+ $('#hi').textContent='Olá, '+((prof&&prof.name)||session.user.email.split('@')[0]);
+ let L;
+ if(error){if(!isNet(error))return show('msgH','err',friendly(error));const c=await idbGet('home');L=c?c.rows:[];show('msgH','ok','Sem ligação: a mostrar os diários guardados neste aparelho.')}
+ else{L=rows||[];idbPut({k:'home',rows:L})}
+ if(accountId()===uid)renderHomeList(L)}
+function renderHomeList(L){L=Array.isArray(L)?L.filter(r=>r?.diaries?.id):[];$('#list').innerHTML=L.length?L.map((r,i)=>`<div class="diary"><div><b>${esc(r.diaries.name)}</b><small>${r.role==='dono'?'👤 Dono • KEY <code>'+esc(r.diaries.key)+'</code>':'👥 Convidado'}</small></div><button data-i="${i}">Abrir</button></div>`).join(''):'<div class="sub">Ainda não tens nenhum diário. Cria o primeiro abaixo.</div>';$('#list').onclick=e=>{const b=e.target.closest('button');if(b&&L[+b.dataset.i]?.diaries)OPEN_DIARY(L[+b.dataset.i].diaries)}}
+
+$('#fn').addEventListener('submit',async e=>{e.preventDefault();const uid=accountId();if(!uid)return;clear('msgH');const n=$('#dn').value.trim();
+ if(!n)return show('msgH','err','Dá um nome ao diário.');
+ const{data,error}=await sb.rpc('create_diary',{p_name:n});if(accountId()!==uid)return;
+ if(error)return show('msgH','err',friendly(error));
+ $('#dn').value='';await loadHome();if(accountId()!==uid)return;show('msgH','ok','Diário criado! Partilha o KEY '+data.key+' com quem queres convidar.')});
+
+$('#fj').addEventListener('submit',async e=>{e.preventDefault();const uid=accountId();if(!uid)return;clear('msgH');const k=$('#jk').value.trim().toUpperCase();
+ if(!/^KEY-[A-Z0-9]{4,}$/.test(k))return show('msgH','err','Escreve o KEY no formato KEY-XXXXXXXX.');
+ const{error}=await sb.rpc('join_diary',{p_key:k});if(accountId()!==uid)return;
+ if(error)return show('msgH','err',friendly(error));
+ $('#jk').value='';await loadHome();if(accountId()!==uid)return;show('msgH','ok','Entraste no diário!')});
+
+$('#out').addEventListener('click',signOutSafely);
+
+/* Estado da sessão */
+if(configured){
+ sb.auth.onAuthStateChange((ev,s)=>{
+  const previous=accountId();session=s;
+  if(previous!==accountId()){
+   cancelAccountWork();leaveDiary();clearTimeout(ct);OB=[];D=null;me=null;names={};isOwner=false;
+   for(const k in S)S[k]=[];for(const id of ['l-diario','l-chat','l-reflexos','l-momentos'])$('#'+id).innerHTML='';for(const id of ['dT','dX','rS','rX','cX','mC','dn','jk','q'])$('#'+id).value='';editId=editR=null;for(const k in pend){pend[k]=[];pv(k)}for(const k in FM)delete FM[k];
+   uploadStates.clear();renderUploadQueue();$('#list').innerHTML='';$('#hi').textContent='';$('#msgH').textContent='';$('#dtitle').textContent='';$('#role').textContent='';$('#dkey').textContent='';$('#dmsg').textContent='';window.__msdOwnedDelete=[];
+   serviceAvailable=null;updateBadge();view('auth');
+  }
+  if(ev==='PASSWORD_RECOVERY'){open();view('recover');return}
+  if(s&&!signingUp&&(ev==='SIGNED_IN'||ev==='INITIAL_SESSION')&&pinUnlocked&&$('#diaryApp').classList.contains('hidden')&&!$('#v-auth').classList.contains('hidden')){setTimeout(afterLogin,0)}
+  if(!s&&ev==='SIGNED_OUT'){leaveDiary();view('auth');setMode('login');$('#pass').value=''}});
+}
+
+/* ===== Diário ===== */
+const BUCKET='diary-files';
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const ld=t=>new Date(t).toLocaleDateString('sv');
+const today=()=>ld(Date.now());
+const addDay=(d,n)=>{const x=new Date(d+'T12:00');x.setDate(x.getDate()+n);return ld(x)};
+const fd=d=>new Date(d.length>10?d:d+'T12:00').toLocaleDateString('pt-PT',{day:'numeric',month:'long',year:'numeric'});
+const ft=t=>new Date(t).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'});
+const MOODS=['Feliz','Carinho','Saudades','Nostálgico','Tranquilo','Apaixonado','Emocionado','Outro'];
+const MI={Carinho:'🥰',Emocionado:'🥹',Nostálgico:'🧳',Apaixonado:'❤️',Saudades:'💭',Tranquilo:'😌',Outro:'💬'};
+const moodIcon=m=>MI[m]||'😊';
+const PAL=[['#5a0f1c','#2a1b17'],['#c2557a','#5a1a2e'],['#1a2a5a','#0f1a3a'],['#0d5a3f','#0a3a28'],['#333333','#000000'],['#5b2a8a','#2e1445'],['#b36b24','#593512'],['#087e8b','#06434a'],['#687a35','#35401c'],['#a33b2f','#5b211b'],['#536d9c','#293b5e'],['#8a668e','#4b3450']];
+const ICON={Foto:'📸','Vídeo':'🎬','Áudio':'🎙️',Documento:'📄',Outro:'📎'};
+const act={},FM={},mediaUrls=new Set(),pend={diario:[],chat:[],reflexos:[],momentos:[]};
+const S={pages:[],chat_messages:[],reflexos:[],moments:[],page_reads:[],chat_seen:[]};
+let diaryGeneration=0;
+const currentDiary=(uid,id,generation)=>!!uid&&accountId()===uid&&D?.id===id&&diaryGeneration===generation;
+let chan=null,D,me,role,isOwner,tab='diario',q='',day=today(),editId=null,editR=null,filt='Tudo',names={},recorder=null;
+
+const cat=f=>{const c=f.type||'',n=(f.name||'').toLowerCase();return c.startsWith('image')?'Foto':c.startsWith('video')?'Vídeo':c.startsWith('audio')?'Áudio':/\.(pdf|docx?|xlsx?|pptx?|txt)$/.test(n)?'Documento':'Outro'};
+const size=b=>b>1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round((b||0)/1024))+' KB';
+const hit=(...a)=>!q||norm(a.join(' ')).includes(norm(q));
+const who=u=>u===me?'Eu':(names[u]||'Alguém');
+const msg=t=>{$('#dmsg').textContent=t||''};
+const uploadStates=new Map();
+function renderUploadQueue(){const el=$('#uploadQueue');if(!el)return;const rows=[...uploadStates.values()].filter(x=>D&&x.diaryId===D.id);el.classList.toggle('hidden',!rows.length);el.innerHTML=rows.length?'<b style="font-size:13px">⬆️ O que está a ser enviado</b>'+rows.map(x=>`<div class="upload-item"><div style="display:flex;justify-content:space-between;gap:8px;font-size:12px"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.name)}</span><b>${Math.round(x.pct)}%</b></div><div class="upload-track"><div class="upload-fill" style="width:${Math.max(0,Math.min(100,x.pct))}%"></div></div><small style="font-size:11px;color:var(--mut)">${esc(x.status)}</small></div>`).join(''):''}
+function uploadProgress(name,pct,status='A enviar'){const key=String(name);uploadStates.set(key,{diaryId:D?.id,name:key,pct:Math.max(0,Math.min(100,pct)),status});renderUploadQueue()}
+const empty=()=>'<div class="empty">Nada por aqui ainda.</div>';
+const vf=a=>(Array.isArray(a)?a:[]).filter(f=>f&&f.path);
+async function run(fn){const uid=accountId(),diaryId=D?.id,generation=diaryGeneration;const guard=()=>{if(!uid||!currentDiary(uid,diaryId,generation))throw new Error('A sessão ou o diário mudou.')};try{guard();await fn(guard)}catch(e){if(currentDiary(uid,diaryId,generation))alert(friendly(e))}if(currentDiary(uid,diaryId,generation))msg('')}
+
+/* Ficheiros */
+function files(a,ctx=null){a=vf(a);const html=a.length?'<div class="fl">'+a.map(f=>{FM[f.path]=f;const remove=ctx&&ctx.canDelete?`<button type="button" class="pill bad" style="margin-left:8px;flex-shrink:0" data-a="delAttachment" data-i="${esc(JSON.stringify({table:ctx.table,id:ctx.id,path:f.path}))}" title="Apagar apenas este ficheiro">🗑️</button>`:'';return `<div class="fr" style="display:flex;align-items:center" data-a="openFile" data-i="${esc(f.path)}"><span class="ic">${ICON[cat(f)]}</span><span class="fi"><b>${esc(f.name)}</b><small>${cat(f)} • ${size(f.size)} <span data-offline-path="${esc(f.path)}">• a verificar disponibilidade offline…</span></small></span>${remove}</div>`}).join('')+'</div>':'';setTimeout(()=>refreshOfflineLabels(a),0);return html}
+async function deleteOneAttachment(payload){const {table,id,path}=payload||{};if(!['pages','chat_messages','reflexos'].includes(table)||!id||!path)return; if(!needNet())return;const row=(S[table]||[]).find(x=>x.id===id);if(!row)return alert('Não foi possível localizar a publicação. Atualiza o diário e tenta novamente.');const allowed=table==='pages'?(isOwner||row.author_id===me):table==='chat_messages'?(isOwner||row.author_id===me):row.author_id===me;if(!allowed)return alert('Não tens permissão para apagar este ficheiro.');const current=vf(row.files);if(!current.some(f=>f.path===path))return alert('Este ficheiro já não está anexado.');const file=current.find(f=>f.path===path);if(!confirm(`Apagar apenas “${file.name}”? O texto e os outros ficheiros serão mantidos.`))return;await run(async guard=>{const next=current.filter(f=>f.path!==path);const {error}=await sb.from(table).update({files:next}).eq('id',id);if(error)throw error;guard();try{const {error:storageError}=await sb.storage.from(BUCKET).remove([path]);if(storageError)console.warn('O anexo foi removido da publicação, mas a limpeza do armazenamento falhou:',storageError)}catch(e){console.warn(e)}guard();await tx('cache','readwrite',st=>st.delete(offlineKey(path))).catch(()=>{});delete FM[path];await load(table);if(table==='pages')act.openPage(id);else if(table==='reflexos')act.openReflex(id);else{const msgEl=document.querySelector(`[data-a=\"delAttachment\"][data-i]`);if(msgEl){} }});}
+act.delAttachment=raw=>{let payload;try{payload=JSON.parse(raw)}catch(e){return}deleteOneAttachment(payload)};
+function tusMetaKey(file,diaryId=D?.id){return 'tus-upload:'+String(diaryId||'')+':'+[file.name||'',file.size||0,file.lastModified||0,file.type||''].join('|')}
+async function tusUpload(file,path,onProgress=()=>{}){
+ if(!window.tus||!window.tus.Upload)throw new Error('O componente de envio retomável não foi carregado. Verifica a ligação à internet e tenta novamente.');
+ const uid=accountId();const{data:{session:authSession}}=await sb.auth.getSession();if(!uid||authSession?.user?.id!==uid||accountId()!==uid)throw new Error('A sessão mudou.');if(!authSession?.access_token)throw new Error('A sessão expirou. Inicia sessão novamente.');
+ const metaKey=tusMetaKey(file,path.split('/')[0]);let resolveUpload,rejectUpload,actualPath=path;
+ const completed=new Promise((resolve,reject)=>{resolveUpload=resolve;rejectUpload=reject});
+ const projectHost=new URL(SUPABASE_URL).hostname.replace(/\.supabase\.co$/,'.storage.supabase.co');
+ const upload=new tus.Upload(file,{endpoint:'https://'+projectHost+'/storage/v1/upload/resumable',chunkSize:6*1024*1024,retryDelays:[0,1000,3000,5000,10000,20000],
+  headers:{apikey:SUPABASE_ANON_KEY,Authorization:'Bearer '+authSession.access_token,'x-upsert':'true'},
+  metadata:{bucketName:BUCKET,objectName:path,contentType:file.type||'application/octet-stream',cacheControl:'3600'},
+  removeFingerprintOnSuccess:true,
+  onError:error=>rejectUpload(error),onProgress:(sent,total)=>{if(accountId()===uid)onProgress(total?sent/total*100:0)},onSuccess:()=>resolveUpload()
+ });
+ activeUploads.add(upload);let cancelUpload;const cancelled=new Promise((resolve,reject)=>{cancelUpload=()=>reject(new Error('A sessão mudou.'));});cancelled.catch(()=>{});const originalAbort=upload.abort.bind(upload);upload.abort=()=>{cancelUpload();return originalAbort()};
+ let previous;try{previous=await upload.findPreviousUploads()}catch(e){activeUploads.delete(upload);throw e}if(accountId()!==uid){activeUploads.delete(upload);throw new Error('A sessão mudou.')}
+ if(previous.length){const prior=previous.find(x=>x.metadata?.bucketName===BUCKET&&x.metadata?.objectName===path);if(prior?.metadata&&prior.metadata.objectName)actualPath=prior.metadata.objectName;if(prior)upload.resumeFromPreviousUpload(prior)}
+ await idbPut({k:metaKey,path:actualPath,name:file.name,size:file.size,type:file.type||'application/octet-stream',updatedAt:Date.now()});
+ if(accountId()!==uid){activeUploads.delete(upload);throw new Error('A sessão mudou.')}upload.start();try{await Promise.race([completed,cancelled])}finally{activeUploads.delete(upload)}if(accountId()!==uid)throw new Error('A sessão mudou.');onProgress(100);await idbPut({k:metaKey,path:actualPath,name:file.name,size:file.size,type:file.type||'application/octet-stream',completed:true,updatedAt:Date.now()});return actualPath;
+}
+async function upAll(list){const uid=accountId(),diaryId=D?.id,generation=diaryGeneration;const guard=()=>{if(!currentDiary(uid,diaryId,generation))throw new Error('O diário ou a sessão mudou.')};const out=[];uploadActive=true;try{for(const f of list){const key=f.name+'-'+f.size+'-'+f.lastModified;uploadStates.set(key,{diaryId,name:f.name,pct:0,status:'Na fila'});renderUploadQueue();const saved=await idbGet(tusMetaKey(f));guard();const path=saved?.path?.startsWith(diaryId+'/')?saved.path:diaryId+'/'+crypto.randomUUID()+'-'+f.name.replace(/[^\w.\-]+/g,'_');try{uploadStates.set(key,{diaryId,name:f.name,pct:0,status:'A enviar / a retomar'});renderUploadQueue();const finalPath=await tusUpload(f,path,p=>{if(!currentDiary(uid,diaryId,generation))return;uploadStates.set(key,{diaryId,name:f.name,pct:p,status:p>=100?'Concluído':'A enviar / a retomar'});renderUploadQueue()});guard();out.push({path:finalPath,name:f.name,type:f.type,size:f.size});await tx('cache','readwrite',st=>st.delete(tusMetaKey(f))).catch(()=>{});}catch(e){guard();uploadStates.set(key,{diaryId,name:f.name,pct:0,status:'Pausado — será retomado ao tentar novamente'});renderUploadQueue();throw new Error('Falha ao enviar '+f.name+': '+(e.message||e))}uploadStates.delete(key);renderUploadQueue()}}finally{uploadActive=false;if(document.visibilityState==='hidden')lockApp()}return out}
+const rmFiles=a=>{const p=vf(a).map(f=>f.path);if(p.length)sb.storage.from(BUCKET).remove(p)};
+function mediaUrl(blob){const url=URL.createObjectURL(blob);mediaUrls.add(url);return url}
+act.closeAudio=()=>{const a=$('#persistentAudio'),url=a.getAttribute('src');a.pause();a.removeAttribute('src');a.load();if(url){URL.revokeObjectURL(url);mediaUrls.delete(url)}$('#audioDock').classList.add('hidden')};
+function clearMedia(){act.closeAudio();$('#mc').querySelectorAll('video,audio').forEach(m=>{m.pause();m.removeAttribute('src');m.load()});for(const u of mediaUrls)URL.revokeObjectURL(u);mediaUrls.clear();$('#mc').innerHTML='';$('#mc').dataset.panel='';$('#modal').classList.add('hidden')}
+async function signOutSafely(){cancelAccountWork();leaveDiary();const{error}=await sb.auth.signOut({scope:'local'});if(error)alert(friendly(error))}
+
+
+function officeFrame(title,body,foot=''){modal('<h3>'+esc(title)+'</h3><div class="office-view">'+body+'</div>'+foot);const box=$('#mc .office-view');if(box){box.querySelectorAll('table').forEach(t=>{t.style.borderCollapse='collapse';t.style.width='100%';t.style.fontSize='12px';t.querySelectorAll('td,th').forEach(c=>{c.style.border='1px solid var(--line)';c.style.padding='6px';c.style.verticalAlign='top'})})}}
+function safeOfficeHtml(html){const doc=new DOMParser().parseFromString(html,'text/html');const allowed=new Set(['P','BR','H1','H2','H3','H4','STRONG','B','EM','I','U','UL','OL','LI','TABLE','THEAD','TBODY','TR','TD','TH','BLOCKQUOTE']);const clean=node=>{[...node.childNodes].forEach(ch=>{if(ch.nodeType===1){if(['SCRIPT','STYLE','IFRAME','OBJECT','EMBED','SVG','MATH'].includes(ch.tagName)){ch.remove();return}clean(ch);if(!allowed.has(ch.tagName)){ch.replaceWith(...ch.childNodes);return} [...ch.attributes].forEach(a=>ch.removeAttribute(a.name));clean(ch)}else if(ch.nodeType!==3)ch.remove()})};clean(doc.body);return doc.body.innerHTML}
+async function openWord(blob,name,valid=()=>true){if(!window.mammoth)throw new Error('O leitor Word não foi carregado. Liga-te à internet e tenta novamente.');const ab=await blob.arrayBuffer();const result=await mammoth.convertToHtml({arrayBuffer:ab});const body=result.value||'<p>Este documento não contém texto legível.</p>';if(!valid())return;officeFrame(name,safeOfficeHtml(body),'<p class="sm">Documento Word apresentado para leitura. A formatação complexa pode variar.</p>')}
+async function openExcel(blob,name,valid=()=>true){if(!window.XLSX)throw new Error('O leitor Excel não foi carregado. Liga-te à internet e tenta novamente.');const wb=XLSX.read(await blob.arrayBuffer(),{type:'array'});let body='';wb.SheetNames.forEach(sn=>{const ws=wb.Sheets[sn];const rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:''});body+='<section style="margin:12px 0"><h4>'+esc(sn)+'</h4><div style="overflow:auto;max-height:48vh"><table><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+esc(String(v??''))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div></section>'});if(!valid())return;officeFrame(name,body||'<p>A pasta de trabalho não contém células com dados.</p>','<p class="sm">As folhas de cálculo são apresentadas em tabelas para leitura.</p>')}
+async function openPowerPoint(blob,name,valid=()=>true){if(!window.JSZip)throw new Error('O leitor PowerPoint não foi carregado. Liga-te à internet e tenta novamente.');const zip=await JSZip.loadAsync(blob);const files=Object.keys(zip.files).filter(n=>/^ppt\/slides\/slide\d+\.xml$/.test(n)).sort((a,b)=>Number(a.match(/slide(\d+)/)[1])-Number(b.match(/slide(\d+)/)[1]));let body='';for(let i=0;i<files.length;i++){const xml=await zip.files[files[i]].async('text');const doc=new DOMParser().parseFromString(xml,'application/xml');const texts=[...doc.getElementsByTagName('a:t')].map(n=>n.textContent).filter(Boolean);body+='<article style="border:1px solid var(--line);border-radius:9px;padding:12px;margin:12px 0"><h4>Diapositivo '+(i+1)+'</h4>'+(texts.length?texts.map(t=>'<p>'+esc(t)+'</p>').join(''):'<p class="sm">Sem texto neste diapositivo. Imagens e animações podem não ser reproduzidas.</p>')+'</article>'}if(!valid())return;officeFrame(name,body||'<p>Não foram encontrados diapositivos legíveis.</p>','<p class="sm">Leitura do texto dos diapositivos. Elementos visuais, transições e animações não são reproduzidos.</p>')}
+act.openFile=async i=>{const uid=accountId(),diaryId=D?.id,generation=diaryGeneration,valid=()=>!!uid&&currentDiary(uid,diaryId,generation)&&pinUnlocked;const f=FM[i];if(!f)return;const c=cat(f);let rec=await idbGet(offlineKey(f.path)),blob=rec&&rec.blob;if(!valid())return;
+ if(!blob){if(!navigator.onLine)return modal(`<h3>${esc(f.name)}</h3><p>Este ficheiro ainda não foi guardado neste dispositivo. Liga-te à internet uma vez para o descarregar e poder abri-lo offline.</p>`);const{data,error}=await sb.storage.from(BUCKET).createSignedUrl(f.path,3600);if(!valid())return;if(error)return modal('<p>Não foi possível aceder ao ficheiro.</p>');try{const response=await fetch(data.signedUrl);if(!response.ok)throw new Error('Download falhou');blob=await response.blob();if(!valid())return;const saved=await idbPut({k:offlineKey(f.path),blob,name:f.name,type:f.type||blob.type||'application/octet-stream',size:f.size||blob.size,savedAt:Date.now()});if(!saved)throw new Error('Não foi possível guardar a cópia local.');rec={blob}}catch(e){if(!valid())return;return modal(`<h3>${esc(f.name)}</h3><p>Não foi possível guardar o ficheiro neste dispositivo. Verifica a ligação e tenta novamente.</p>`)}}
+ if(!currentDiary(uid,diaryId,generation)||!pinUnlocked)return;
+ const mime=f.type||blob.type||'application/octet-stream',url=mediaUrl(blob),status='<p class="sm" style="color:#27834a">✓ Guardado neste dispositivo — disponível offline</p>';
+ if(c==='Áudio'){act.closeAudio();const a=$('#persistentAudio');$('#audioName').textContent='🎙️ '+f.name;a.src=url;$('#audioDock').classList.remove('hidden');a.play().catch(()=>{});modal(`<h3>${esc(f.name)}</h3><p>O áudio está a tocar no leitor fixo. Já podes continuar a navegar.</p>${status}`);return}
+ if(c==='Foto'){modal(`<h3>${esc(f.name)}</h3><img src="${url}" alt="${esc(f.name)}">${status}`);return}
+ if(c==='Vídeo'){modal(`<h3>${esc(f.name)}</h3><video src="${url}" controls playsinline></video>${status}`);return}
+ if(mime==='application/pdf'||/\.pdf$/i.test(f.name)){modal(`<h3>${esc(f.name)}</h3><iframe title="${esc(f.name)}" src="${url}" style="width:100%;height:65vh;border:0;border-radius:8px;margin-top:10px"></iframe>${status}<button class="btn2" data-a="launchFile" data-i="${esc(f.path)}">Descarregar PDF</button>`);return}
+ if(mime.startsWith('text/')||/\.(txt|csv|json|md|log)$/i.test(f.name)){let content='';try{content=await blob.text()}catch(e){content='Não foi possível ler este ficheiro.'}if(!valid())return;modal(`<h3>${esc(f.name)}</h3><pre style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:58vh;overflow:auto;background:var(--bg);padding:12px;border-radius:8px;margin-top:10px;font:13px monospace">${esc(content)}</pre>${status}<button class="btn2" data-a="launchFile" data-i="${esc(f.path)}">Descarregar ficheiro</button>`);return}
+ const ext=(f.name||'').toLowerCase().split('.').pop();
+ try{if(ext==='docx'){await openWord(blob,f.name,valid);return}if(ext==='xlsx'||ext==='xlsm'){await openExcel(blob,f.name,valid);return}if(ext==='pptx'){await openPowerPoint(blob,f.name,valid);return}}
+ catch(err){if(!valid())return;modal(`<h3>${esc(f.name)}</h3><p>Não foi possível apresentar este documento para leitura: ${esc(err.message||'erro ao processar o ficheiro')}.</p>${status}<button class="btn" data-a="launchFile" data-i="${esc(f.path)}">⬇️ Descarregar e abrir com uma aplicação</button>`);return}
+ modal(`<h3>${esc(f.name)}</h3><p>Este formato antigo ou não suportado não pode ser apresentado diretamente. Para ler, descarrega-o e abre-o com Word, Excel, PowerPoint ou uma aplicação compatível. Os formatos modernos DOCX, XLSX e PPTX têm leitor integrado.</p>${status}<button class="btn" data-a="launchFile" data-i="${esc(f.path)}">⬇️ Descarregar e abrir com uma aplicação</button>`)
+};
+act.launchFile=async i=>{const uid=accountId(),diaryId=D?.id,generation=diaryGeneration,valid=()=>!!uid&&currentDiary(uid,diaryId,generation)&&pinUnlocked;const f=FM[i];if(!f)return;let rec=await idbGet(offlineKey(i)),blob=rec&&rec.blob;if(!valid())return;if(!blob){if(!navigator.onLine)return alert('Este ficheiro não está guardado offline. Liga-te à internet para o descarregar.');const{data,error}=await sb.storage.from(BUCKET).createSignedUrl(i,3600);if(!valid())return;if(error)return alert('Não foi possível descarregar o ficheiro.');try{const response=await fetch(data.signedUrl);if(!response.ok)throw new Error();blob=await response.blob();if(!valid())return;await idbPut({k:offlineKey(i),blob,name:f.name,type:f.type||blob.type,size:f.size||blob.size,savedAt:Date.now()})}catch(e){if(!valid())return;return alert('Falha ao descarregar o ficheiro.')}}if(!valid())return;const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=f.name||'ficheiro';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)};
+function modal(h){$('#mc').dataset.panel='';$('#mc').innerHTML='<button id="x" data-a="closeModal">✕</button>'+h;$('#modal').classList.remove('hidden')}
+act.closeModal=()=>{const audioUrl=$('#persistentAudio').getAttribute('src');$('#mc').querySelectorAll('video,audio').forEach(m=>m.pause());for(const url of mediaUrls){if(url!==audioUrl){URL.revokeObjectURL(url);mediaUrls.delete(url)}}$('#mc').dataset.panel='';$('#modal').classList.add('hidden')};
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')act.closeModal()});
+function pv(t){$('#pv-'+t).innerHTML=pend[t].map((f,i)=>`<span class="tag">${esc(f.name)} <b data-a="rmf" data-i="${t}|${i}" style="cursor:pointer">✕</b></span>`).join('')}
+act.rmf=i=>{const[t,n]=i.split('|');pend[t].splice(+n,1);pv(t)};
+const filePickContexts=new Map();
+act.pick=t=>{if(!D||!pinUnlocked)return;filePickContexts.set(t,{uid:accountId(),id:D.id,generation:diaryGeneration});$('#f-'+t).click()};
+let recordingRequest=0,recordingStream=null,recordingSave=false;
+function stopRecording(save=false){recordingRequest++;recordingSave=save;if(recorder&&recorder.state!=='inactive')recorder.stop();recordingStream?.getTracks().forEach(track=>track.stop());recordingStream=null}
+act.rec=async(t,e)=>{
+ const b=e.target.closest('button');if(recorder){stopRecording(true);return}
+ const request=++recordingRequest,uid=accountId(),diaryId=D?.id,generation=diaryGeneration;
+ let stream=null;
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  if(request!==recordingRequest||!currentDiary(uid,diaryId,generation)||!pinUnlocked){stream.getTracks().forEach(track=>track.stop());return}
+  const chunks=[],r=new MediaRecorder(stream);recordingStream=stream;recorder=r;recordingSave=true;
+  r.ondataavailable=ev=>{if(ev.data.size)chunks.push(ev.data)};
+  r.onstop=()=>{stream.getTracks().forEach(track=>track.stop());const mt=(r.mimeType||'audio/webm').split(';')[0];const ext=mt.includes('mp4')?'m4a':mt.includes('ogg')?'ogg':'webm';
+   if(recordingSave&&currentDiary(uid,diaryId,generation)&&chunks.some(c=>c.size))pend[t].push(new File(chunks,'voz-'+new Date().toLocaleTimeString('sv').replace(/:/g,'-')+'.'+ext,{type:mt}));
+   if(recorder===r){recorder=null;recordingStream=null}b.classList.remove('rec');b.textContent='🎙️ Gravar voz';pv(t)};
+  r.onerror=()=>stopRecording(false);r.start();b.classList.add('rec');b.textContent='⏹ A gravar… toca para parar';
+ }catch(err){stream?.getTracks().forEach(track=>track.stop());alert('Não consegui aceder ao microfone. Verifica a permissão do navegador.')}
+};
+
+/* Navegação */
+act.back=()=>closeDiary();
+act.tab=t=>{tab=t;q='';$('#q').value='';['diario','chat','reflexos','momentos'].forEach(x=>$('#t-'+x).classList.toggle('hidden',x!==t));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.i===t));scrollTo(0,0);draw()};
+act.prevDay=()=>{day=addDay(day,-1);draw()};act.nextDay=()=>{if(day<today()){day=addDay(day,1);draw()}};act.today=()=>{day=today();draw()};act.filt=i=>{filt=i;draw()};
+
+/* Dados */
+async function load(t){
+ if(!D||!accountId())return;const uid=accountId(),diaryId=D.id,generation=diaryGeneration;
+ let r=sb.from(t).select('*').eq('diary_id',D.id);
+ r=t==='reflexos'?r.order('num',{ascending:false}):t==='chat_messages'?r.order('created_at',{ascending:true}).limit(1500):(t==='page_reads'||t==='chat_seen')?r:r.order('created_at',{ascending:false});
+ const{data,error}=await r;
+ if(!currentDiary(uid,diaryId,generation))return;
+ // Cada secção também tem uma cópia própria: uma falha numa tabela não impede as restantes de abrir.
+ if(error){
+  if(isNet(error)){const local=await idbGet('table:'+D.id+':'+t);if(local&&Array.isArray(local.rows)){if(!currentDiary(uid,diaryId,generation))return;S[t]=local.rows;draw();cacheSave()} }
+  else msg('Erro ao atualizar '+t+': '+error.message);
+  return;
+ }
+ S[t]=data||[];
+ await idbPut({k:'table:'+D.id+':'+t,rows:S[t],savedAt:Date.now(),count:S[t].length});
+ if(!currentDiary(uid,diaryId,generation))return;cacheSave();draw();
+ // Os nomes e os ficheiros são enriquecidos em segundo plano; não bloqueiam a abertura.
+ resolveNames().then(()=>{if(currentDiary(uid,diaryId,generation)){cacheSave();draw()}}).catch(()=>{});
+ cacheReceivedFiles(t,S[t]);
+}
+async function resolveNames(){const uid=accountId(),diaryId=D?.id,generation=diaryGeneration;const ids=[...new Set([...S.pages,...S.chat_messages,...S.reflexos,...S.moments,...S.page_reads].map(x=>x.author_id||x.user_id).filter(Boolean))].filter(i=>!names[i]);if(!ids.length)return;const{data}=await sb.from('profiles').select('id,name').in('id',ids);if(!currentDiary(uid,diaryId,generation))return;(data||[]).forEach(p=>names[p.id]=p.name)}
+
+/* Diário */
+// Apenas a página mais recente do diário pode ser editada.
+function latestDiaryPage(){return [...S.pages].sort((a,b)=>{const d=Date.parse(b.created_at||0)-Date.parse(a.created_at||0);return d||String(b.id).localeCompare(String(a.id))})[0]||null}
+act.savePage=()=>run(async guard=>{const t=$('#dT').value.trim(),x=$('#dX').value.trim();if(!t&&!x&&!pend.diario.length)return alert('Escreve um título, texto ou anexa ficheiros.');const old=S.pages.find(p=>p.id===editId);
+ if(old){if(!isOwner||latestDiaryPage()?.id!==editId)return alert('Só podes editar a página mais recente do Diário.');if(!needNet())return;const nf=await upAll(pend.diario);guard();const{error}=await sb.from('pages').update({title:t||'Sem título',body:x,mood:$('#dM').value,files:[...vf(old.files),...nf],updated_at:new Date().toISOString()}).eq('id',editId);if(error)throw error;guard();act.cancelPage();await load('pages');return}
+ await enqueue('pages',{title:t||'Sem título',body:x,mood:$('#dM').value},[...pend.diario]);guard();act.cancelPage()});
+act.cancelPage=()=>{editId=null;pend.diario=[];pv('diario');$('#dT').value='';$('#dX').value='';$('#cx-diario').classList.add('hidden')};
+act.editPage=i=>{const p=S.pages.find(x=>x.id===i);if(!p)return;if(!isOwner||latestDiaryPage()?.id!==i)return alert('Só podes editar a página mais recente do Diário.');editId=i;$('#dT').value=p.title;$('#dX').value=p.body;$('#dM').value=p.mood;$('#cx-diario').classList.remove('hidden');scrollTo(0,0)};
+// A eliminação de páginas do Diário foi desativada.
+function notebook(text){const body=String(text||' ');return `<div class="notebook-page"><div style="min-height:330px;line-height:30px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(body)}</div></div>`}
+act.openPage=i=>{if(String(i).startsWith('pending:')){const id=String(i).slice(8),it=OB.find(x=>x.id===id)||null;if(!it)return;const names=(it.files||[]).map(f=>f.name);modal(`<h2>${esc(it.row.title||'Sem título')}</h2><div class="sm"><span>🟡 Pendente de sincronização</span><span>Esta página já está guardada neste dispositivo.</span></div>${notebook(it.row.body||'(sem texto)')}<div class="note">${names.length?'📎 Ficheiros na fila: '+names.map(esc).join(', '):'Sem anexos'}</div><p class="sm">A página aparecerá para os outros participantes depois de a ligação regressar e a sincronização terminar.</p>`);return}const p=S.pages.find(x=>x.id===i);if(!p)return;if(!isOwner&&!S.page_reads.some(r=>r.page_id===i&&r.user_id===me))sb.from('page_reads').insert({diary_id:D.id,page_id:i}).then(()=>load('page_reads'));const rd=S.page_reads.filter(r=>r.page_id===i);modal(`<h2>${esc(p.title)}</h2><div class="sm"><span>${fd(p.created_at)}</span><span>${moodIcon(p.mood)} ${esc(p.mood)}</span></div>${notebook(p.body||'(sem texto)')}${files(p.files,{table:'pages',id:p.id,canDelete:isOwner||p.author_id===me})}${isOwner?`<div class="note" style="margin:12px 0 0">${rd.length?'👁️ Lida por: '+rd.map(r=>esc(who(r.user_id))+' às '+ft(r.read_at)).join(', '):'👁️ Ainda ninguém leu esta página.'}</div>`:''}`)};
+function drawDiario(){const L=S.pages.filter(p=>hit(p.title,p.body,p.mood,ld(p.created_at)));const pending=(OB||[]).filter(it=>it.diary===D.id&&it.table==='pages'&&hit(it.row.title,it.row.body,it.row.mood,ld(it.ts)));const sent=L.map(p=>{const read=S.page_reads.filter(r=>r.page_id===p.id);const st=isOwner?(read.length?'🟢 Lida':'🟡 Enviada'):(read.some(r=>r.user_id===me)?'✅ Lida':'🆕 Nova');const tx=p.body||'',n=vf(p.files).length;return `<div class="paper" data-a="openPage" data-i="${esc(p.id)}"><div class="sm"><span>${fd(p.created_at)}</span><span>${st}</span></div><h3>${esc(p.title)}</h3><p>${esc(tx.slice(0,90))}${tx.length>90?'…':''}</p><div class="sm"><span>${moodIcon(p.mood)} ${esc(p.mood)}</span>${n?'<span>📎 '+n+'</span>':''}</div>${isOwner&&latestDiaryPage()?.id===p.id?`<div class="row"><button class="pill" data-a="editPage" data-i="${esc(p.id)}">✎ Editar</button></div>`:''}</div>`});const queued=pending.map(it=>`<div class="paper" data-a="openPage" data-i="pending:${esc(it.id)}"><div class="sm"><span>${fd(new Date(it.ts).toISOString())}</span><span>🟡 Pendente • a enviar</span></div><h3>${esc(it.row.title||'Sem título')}</h3><p>${esc((it.row.body||'').slice(0,90))}${(it.row.body||'').length>90?'…':''}</p><div class="sm"><span>${moodIcon(it.row.mood)} ${esc(it.row.mood||'')}</span><span>📎 ${(it.files||[]).length} ficheiro(s)</span></div></div>`);$('#l-diario').innerHTML=[...queued,...sent].join('')||empty()}
+
+/* Chat */
+act.sendChat=()=>run(async guard=>{const t=$('#cX').value.trim();if(!t&&!pend.chat.length)return alert('Escreve uma mensagem ou anexa ficheiros.');await enqueue('chat_messages',{body:t},[...pend.chat]);guard();$('#cX').value='';pend.chat=[];pv('chat')});
+act.delChat=i=>{if(!needNet())return;const c=S.chat_messages.find(x=>x.id===i);if(c&&confirm('Apagar esta mensagem para todos?'))run(async guard=>{const{error}=await sb.from('chat_messages').delete().eq('id',i);if(error)throw error;guard();rmFiles(c.files);await load('chat_messages')})};
+function drawChat(){$('#dp').value=day;$('#dp').max=today();$('#nx').disabled=day>=today();$('#cd').textContent=fd(day);$('#cmp').classList.toggle('hidden',day!==today());
+ const seen=S.chat_seen.filter(r=>r.user_id!==me);
+ const real=S.chat_messages.map(c=>({id:c.id,u:c.author_id,t:c.created_at,body:c.body,files:c.files,st:c.author_id!==me?'':OB.some(o=>o.id===c.id)?'p':seen.some(r=>r.seen_at>=c.created_at)?'v':'s'}));
+ const wait=D?OB.filter(o=>o.table==='chat_messages'&&o.diary===D.id&&!S.chat_messages.some(c=>c.id===o.id)).map(o=>({id:o.id,u:me,t:new Date(o.ts).toISOString(),body:o.row.body,files:o.files.map(f=>({name:f.name})),st:'p',local:1})):[];
+ const L=[...real,...wait].filter(c=>(q||ld(c.t)===day)&&hit(c.body,who(c.u),(c.files||[]).map(f=>f.name).join(' '),ld(c.t))).sort((a,b)=>a.t.localeCompare(b.t));
+ const ST={p:'⏳ Pendente',s:'✓ Enviada',v:'✓✓ Vista'};
+ $('#l-chat').innerHTML=L.map(c=>`<div class="bub ${c.u===me?'mine':''}"><div class="sm"><span><b>${esc(who(c.u))}</b></span><span>${q?esc(ld(c.t))+' ':''}${ft(c.t)}${c.st?' • '+ST[c.st]:''}</span></div>${c.body?`<p>${esc(c.body)}</p>`:''}${c.local?(c.files||[]).map(f=>`<span class="tag">📎 ${esc(f.name)}</span>`).join(''):files(c.files,{table:'chat_messages',id:c.id,canDelete:isOwner||c.u===me})}${c.local?`<button class="pill" style="margin-top:8px" data-a="cancelOb" data-i="${esc(c.id)}">✕ Cancelar envio</button>`:(isOwner||c.u===me)?`<button class="pill bad" style="margin-top:8px" data-a="delChat" data-i="${esc(c.id)}">🗑️ Apagar</button>`:''}</div>`).join('')||'<div class="empty">Sem mensagens neste dia.</div>';
+ markSeen()}
+$('#dp').onchange=e=>{const v=e.target.value;if(v&&v<=today()){day=v;draw()}};
+
+/* Reflexos */
+// Apenas o reflexo mais recente de todo o diário pode ser editado.
+function latestDiaryReflex(){return [...S.reflexos].sort((a,b)=>{const d=Number(b.num||0)-Number(a.num||0);return d||Date.parse(b.created_at||0)-Date.parse(a.created_at||0)})[0]||null}
+act.saveReflex=()=>run(async guard=>{const x=$('#rX').value.trim();if(!x&&!pend.reflexos.length)return alert('Escreve o teu reflexo ou anexa ficheiros.');const old=S.reflexos.find(r=>r.id===editR);
+ if(old){if(old.author_id!==me||latestDiaryReflex()?.id!==editR)return alert('Só podes editar o reflexo mais recente do diário e escrito por ti.');if(!needNet())return;const nf=await upAll(pend.reflexos);guard();const{error}=await sb.from('reflexos').update({sub:$('#rS').value.trim(),mood:$('#rM').value,body:x,files:[...vf(old.files),...nf]}).eq('id',editR);if(error)throw error;guard();act.cancelReflex();await load('reflexos');return}
+ await enqueue('reflexos',{sub:$('#rS').value.trim(),mood:$('#rM').value,body:x},[...pend.reflexos]);guard();act.cancelReflex()});
+act.cancelReflex=()=>{editR=null;pend.reflexos=[];pv('reflexos');$('#rS').value='';$('#rX').value='';$('#cx-reflexos').classList.add('hidden')};
+act.editReflex=i=>{const r=S.reflexos.find(x=>x.id===i);if(!r)return;if(r.author_id!==me||latestDiaryReflex()?.id!==i)return alert('Só podes editar o reflexo mais recente do diário e escrito por ti.');editR=i;$('#rS').value=r.sub||'';$('#rX').value=r.body||'';$('#rM').value=r.mood||'Feliz';$('#cx-reflexos').classList.remove('hidden');scrollTo(0,0)};
+// A eliminação de reflexos foi desativada.
+act.openReflex=i=>{if(String(i).startsWith('pending:')){const id=String(i).slice(8),it=OB.find(x=>x.id===id&&x.table==='reflexos');if(!it)return;modal(`<h2>Reflexo pendente</h2><div class="sm"><span>🟡 Guardado neste dispositivo</span><span>A aguardar sincronização</span></div><div class="sm">${esc(it.row.sub||'')}</div>${notebook(it.row.body||'')}${(it.files||[]).length?`<div class="note">📎 ${(it.files||[]).map(f=>esc(f.name)).join(', ')}</div>`:''}<p class="sm">Este reflexo será partilhado com os participantes assim que o envio terminar.</p>`);return}const r=S.reflexos.find(x=>x.id===i);if(!r)return;modal(`<h2>Reflexo ${r.num}</h2><div class="sm"><span>${esc(r.sub||'')}</span><span>${moodIcon(r.mood)} ${esc(r.mood)}</span></div><div class="sm"><span>${fd(r.created_at)} • ${ft(r.created_at)}</span><span>${esc(who(r.author_id))}</span></div>${notebook(r.body||'')}${files(r.files,{table:'reflexos',id:r.id,canDelete:r.author_id===me})}`)};
+function drawReflex(){const L=S.reflexos.filter(r=>hit('Reflexo '+r.num,r.sub,r.body,r.mood,who(r.author_id)));const pending=OB.filter(it=>it.diary===D.id&&it.table==='reflexos'&&hit('Reflexo pendente',it.row.sub,it.row.body,it.row.mood,'Tu'));const sent=L.map(r=>{const tx=r.body||'',n=vf(r.files).length;return `<div class="paper" data-a="openReflex" data-i="${esc(r.id)}"><div class="sm"><span>${fd(r.created_at)}</span><span>${esc(who(r.author_id))}</span></div><h3>Reflexo ${r.num}</h3><div class="sm">${esc(r.sub||'')}</div><p>${esc(tx.slice(0,90))}${tx.length>90?'…':''}</p><div class="sm"><span>${moodIcon(r.mood)}</span>${n?'<span>📎 '+n+'</span>':''}</div>${r.author_id===me&&latestDiaryReflex()?.id===r.id?`<div class="row"><button class="pill" data-a="editReflex" data-i="${esc(r.id)}">✎ Editar</button></div>`:''}</div>`});const queued=pending.map(it=>`<div class="paper" data-a="openReflex" data-i="pending:${esc(it.id)}"><div class="sm"><span>${fd(new Date(it.ts).toISOString())}</span><span>🟡 Pendente • a enviar</span></div><h3>Reflexo por sincronizar</h3><div class="sm">${esc(it.row.sub||'')}</div><p>${esc((it.row.body||'').slice(0,90))}${(it.row.body||'').length>90?'…':''}</p><div class="sm"><span>${moodIcon(it.row.mood||'')}</span><span>📎 ${(it.files||[]).length} ficheiro(s)</span></div></div>`);$('#l-reflexos').innerHTML=[...queued,...sent].join('')||empty()}
+
+/* Momentos */
+act.saveMoment=()=>run(async guard=>{if(!pend.momentos.length)return alert('Escolhe pelo menos um ficheiro.');const cap=$('#mC').value.trim()||'Momento';for(const f of [...pend.momentos]){guard();await enqueue('moments',{caption:cap},[f]);guard();}$('#mC').value='';pend.momentos=[];pv('momentos')});
+act.delMoment=i=>{if(!needNet())return;const m=S.moments.find(x=>x.id===i);if(m&&confirm('Apagar este momento?'))run(async guard=>{const{error}=await sb.from('moments').delete().eq('id',i);if(error)throw error;guard();rmFiles([m.file]);await load('moments')})};
+function drawMoments(){const all=[...S.moments.filter(m=>m.file&&m.file.path).map(m=>({f:m.file,cap:m.caption,from:'🎞️ Momentos',u:m.author_id,t:m.created_at,mid:m.id})),...S.pages.flatMap(p=>vf(p.files).map(f=>({f,cap:p.title,from:'📖 Diário',u:p.author_id,t:p.created_at}))),...S.chat_messages.flatMap(c=>vf(c.files).map(f=>({f,cap:'Chat',from:'💬 Chat',u:c.author_id,t:c.created_at}))),...S.reflexos.flatMap(r=>vf(r.files).map(f=>({f,cap:'Reflexo '+r.num,from:'✨ Reflexos',u:r.author_id,t:r.created_at})))].sort((a,b)=>b.t.localeCompare(a.t));
+ $('#chips').innerHTML=['Tudo','Foto','Vídeo','Áudio','Documento','Outro'].map(k=>`<button class="chip ${k===filt?'on':''}" data-a="filt" data-i="${k}">${k==='Tudo'?'Tudo':ICON[k]+' '+k}</button>`).join('');
+ const L=all.filter(m=>(filt==='Tudo'||cat(m.f)===filt)&&hit(m.f.name,m.cap,m.from,who(m.u)));
+ $('#mcount').innerHTML=`<span>${L.length} ficheiros • ${all.length} no total</span>`;
+ $('#l-momentos').innerHTML=L.map(m=>`<div class="paper" style="grid-column:1/-1;cursor:default"><div class="sm"><span>${m.from}</span><span>${esc(who(m.u))} • ${fd(m.t)}</span></div><h3>${esc(m.cap)}</h3>${files([m.f])}${m.mid&&m.u===me?`<div class="row"><button class="pill bad" data-a="delMoment" data-i="${esc(m.mid)}">🗑️ Apagar</button></div>`:''}</div>`).join('')||empty()}
+
+function draw(){if(!D)return;({diario:drawDiario,chat:drawChat,reflexos:drawReflex,momentos:drawMoments})[tab]()}
+
+/* Eventos */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&act[b.dataset.a])act[b.dataset.a](b.dataset.i,e)});
+$('#q').addEventListener('input',e=>{q=e.target.value;draw()});
+for(const t of Object.keys(pend))$('#f-'+t).onchange=e=>{const c=filePickContexts.get(t);filePickContexts.delete(t);if(c&&currentDiary(c.uid,c.id,c.generation)&&pinUnlocked){pend[t].push(...e.target.files);pv(t)}e.target.value=''};
+['dM','rM'].forEach(id=>$('#'+id).innerHTML=MOODS.map(m=>`<option>${m}</option>`).join(''));
+let selectedColor='#5a0f1c';
+try{selectedColor=localStorage.getItem('msd_accent')||selectedColor}catch(e){}
+function paintColor(c){if(!/^#[0-9a-f]{6}$/i.test(c))return;selectedColor=c;const dark=c.toLowerCase();const pair=PAL.find(p=>p[0].toLowerCase()===dark);$('#diaryApp').style.setProperty('--acc',c);$('#diaryApp').style.setProperty('--nav',pair?pair[1]:c);$('#authApp').style.setProperty('--leather',c);$('#cover').style.background=c;try{localStorage.setItem('msd_accent',c);localStorage.setItem('capaCor',c)}catch(e){}}
+function openColorPicker(){const swatches=PAL.map(p=>`<button type="button" data-color="${p[0]}" title="${p[0]}" style="width:38px;height:38px;border-radius:50%;background:${p[0]};border:3px solid ${selectedColor.toLowerCase()===p[0]?'#e8c268':'var(--line)'}"></button>`).join('');modal(`<h2>🎨 Escolhe a tua cor</h2><p class="sm" style="margin:8px 0 14px">Escolhe uma das cores ou personaliza com o seletor.</p><div id="colorSwatches" style="display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin:12px 0 18px">${swatches}</div><label for="customAccent">Cor personalizada</label><input id="customAccent" type="color" value="${selectedColor}" style="width:100%;height:48px;margin:8px 0"><button class="btn" data-a="applyCustomColor">Aplicar esta cor</button><button class="btn" data-a="settingsBack">← Voltar às Definições</button>`)}
+$('#col').onclick=openColorPicker;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-color]');if(b){paintColor(b.dataset.color);openColorPicker()}});
+act.applyCustomColor=()=>{paintColor($('#customAccent').value);openColorPicker()};
+paintColor(selectedColor);
+function setTheme(dark){$('#diaryApp').classList.toggle('theme-dark',dark);$('#themeToggle').textContent=dark?'☀️':'🌙';try{localStorage.setItem('msd_theme',dark?'dark':'light')}catch(e){}}
+let darkTheme=false;try{darkTheme=localStorage.getItem('msd_theme')==='dark'}catch(e){}setTheme(darkTheme);
+$('#themeToggle').onclick=()=>{darkTheme=!darkTheme;setTheme(darkTheme)};
+$('#lockBtn').onclick=lockApp;
+function openSettings(){if(!D)return;modal(`<h2>⚙️ Definições</h2><div class="sm" style="margin:5px 0 12px">${esc(D.name)} • ${isOwner?'👤 Dono':'👥 Convidado'}${isOwner?' • KEY: '+esc(D.key):''}</div>
+<div class="settings-list"><button class="btn2" data-a="settingsGuests">👥 Quem está neste diário — Gerir convidados<small style="display:block;font-weight:400">Ver participantes e partilhar o código de convite</small></button>
+<button class="btn2" data-a="settingsSwitch">📚 Trocar de diário<small style="display:block;font-weight:400">Voltar à lista e abrir outro diário</small></button>
+<button class="btn2" data-a="settingsPin">🔐 Redefinir código local<small style="display:block;font-weight:400">Mudar o código de 8 caracteres</small></button>
+<button class="btn2" data-a="settingsColor">🎨 Cor da interface<small style="display:block;font-weight:400">Escolher uma cor predefinida ou personalizada</small></button>
+<button class="btn2" data-a="settingsTheme">${darkTheme?'☀️':'🌙'} Tema ${darkTheme?'escuro':'claro'} — alternar</button>
+<button class="btn2" data-a="settingsOffline">📁 Armazenamento offline<small style="display:block;font-weight:400">Ver espaço ocupado e gerir ficheiros guardados neste dispositivo</small></button>
+<button class="btn2" data-a="settingsLogout">🚪 Terminar sessão</button>${isOwner?'<button class="btn2" data-a="settingsDeleteDiary" style="border:1px solid #b33;color:#b33">🗑️ Apagar diário</button>':''}</div><button class="btn" data-a="closeModal">← Voltar ao Diário</button>`)}
+$('#settingsBtn').onclick=openSettings;
+act.settingsTheme=()=>{darkTheme=!darkTheme;setTheme(darkTheme);openSettings()};
+act.settingsColor=()=>openColorPicker();
+act.settingsPin=()=>{act.closeModal();pinMode='change';$('#pinBack').classList.remove('hidden');$('#pinTitle').textContent='Redefinir código local';$('#pinHelp').textContent='Escolhe um novo código com exatamente 8 letras e/ou números.';$('#pinConfirm').classList.remove('hidden');$('#pinInput').value='';$('#pinConfirm').value='';$('#pinSubmit').textContent='Guardar novo código';$('#pinError').textContent='';$('#pinGate').classList.remove('hidden');setTimeout(()=>$('#pinInput').focus(),100)};
+act.pinBack=()=>{$('#pinGate').classList.add('hidden');$('#pinBack').classList.add('hidden');openSettings()};
+act.settingsSwitch=()=>{act.closeModal();closeDiary()};
+act.settingsLogout=async()=>{if(!confirm('Queres terminar a sessão neste dispositivo?'))return;await signOutSafely()};
+
+
+// Eliminação segura: confirmar a RPC SQL antes de limpar anexos e cópias locais.
+// Legacy jobs without account identity are preserved but never resumed automatically.
+act.settingsDeleteDiary=async()=>{
+ const uid=accountId();
+ if(!session||!me)return alert('Inicia sessão novamente para continuar.');
+ try{
+  const {data,error}=await sb.from('members').select('role,diaries(id,name)').eq('user_id',me).eq('role','dono');
+  if(accountId()!==uid)return;
+  if(error)throw error;
+  const owned=(data||[]).filter(x=>x.diaries&&x.diaries.id);
+  if(!owned.length)return alert('Não encontrámos diários dos quais sejas dono.');
+  const opts=owned.map((x,i)=>`<button class="btn2" data-a="chooseDiaryDelete" data-i="${i}">🗑️ ${esc(x.diaries.name)}</button>`).join('');
+  window.__msdOwnedDelete=owned;
+  modal(`<h2>🗑️ Apagar diário</h2><p class="sm">Escolhe o diário que queres eliminar. Esta ação é permanente e apaga os conteúdos e ficheiros associados.</p>${opts}<button class="btn" data-a="settingsBack">Cancelar</button>`);
+ }catch(e){alert('Não foi possível carregar os teus diários: '+(e.message||e));}
+};
+act.chooseDiaryDelete=async i=>{
+ const item=(window.__msdOwnedDelete||[])[Number(i)];if(!item||!item.diaries)return;
+ const d=item.diaries;
+ const typed=prompt(`ATENÇÃO: esta operação é irreversível.\n\nSerão apagados o diário “${d.name}”, os participantes, páginas, reflexos, mensagens, momentos, leituras e ficheiros.\n\nPara confirmar, escreve exatamente o nome do diário:`);
+ if(typed===null)return;
+ if(typed.trim()!==d.name)return alert('O nome não corresponde. O diário não foi apagado.');
+ if(!navigator.onLine)return alert('É necessária uma ligação à internet para apagar um diário.');
+ if(!confirm(`Última confirmação: apagar permanentemente “${d.name}”?`))return;
+ const job={userId:accountId(),diaryId:d.id,name:d.name,phase:'prepare',startedAt:Date.now()};
+ try{localStorage.setItem(deleteJobKey(),JSON.stringify(job));}catch(e){return alert('Não foi possível guardar o estado de recuperação neste dispositivo.');}
+ await runDiaryDeletion(job);
+};
+async function listDiaryStoragePaths(folder,offset=0,acc=[]){
+ const {data,error}=await sb.storage.from(BUCKET).list(folder,{limit:100,offset,sortBy:{column:'name',order:'asc'}});
+ if(error)throw error;
+ const rows=data||[];
+ for(const x of rows){
+  const path=folder+'/'+x.name;
+  if(x.id===null){await listDiaryStoragePaths(path,0,acc);}
+  else acc.push(path);
+ }
+ if(rows.length===100)await listDiaryStoragePaths(folder,offset+100,acc);
+ return acc;
+}
+let deleting=false;
+async function runDiaryDeletion(job){
+ const uid=accountId(),key=deleteJobKey();if(!uid||job?.userId!==uid||deleting)return;if(flushing)return alert('Espera que os envios terminem antes de apagar o diário.');
+ const guard=()=>{if(accountId()!==uid)throw new Error('A sessão mudou. A operação foi interrompida.')};
+ const persist=()=>{guard();localStorage.setItem(key,JSON.stringify(job))};deleting=true;
+ try{
+  if(!navigator.onLine)throw new Error('Sem ligação. Podes retomar quando estiveres online.');
+  if(job.phase==='prepare'){
+   const{data:member,error}=await sb.from('members').select('role').eq('user_id',uid).eq('diary_id',job.diaryId).maybeSingle();guard();if(error)throw error;if(member?.role!=='dono')throw new Error('Só o dono pode apagar este diário.');
+   job.paths=await listDiaryStoragePaths(job.diaryId);guard();job.phase='database';persist();
+  }
+  if(job.phase==='database'){
+   const{error}=await sb.rpc('delete_diary_as_owner',{p_diary_id:job.diaryId});guard();if(error)throw error;
+   job.phase='storage';persist();
+  }
+  if(job.phase==='storage'){
+   // Only remove objects AFTER the authenticated SQL operation confirms deletion.
+   await purgeDiaryLocal(job.diaryId,true);guard();
+   if(D?.id===job.diaryId)leaveDiary();
+   const paths=job.paths||[];for(let i=job.removed||0;i<paths.length;i+=100){guard();const{error}=await sb.storage.from(BUCKET).remove(paths.slice(i,i+100));guard();if(error)throw error;job.removed=Math.min(paths.length,i+100);persist()}
+   localStorage.removeItem(key);await obRefresh();await loadHome();alert('O diário e os ficheiros foram eliminados.');
+  }
+ }catch(e){if(accountId()===uid)modal(`<h2>Eliminação interrompida</h2><p>${esc(e.message||'Ocorreu um erro.')}</p><p>${job.phase==='storage'?'O diário já foi eliminado. A limpeza dos ficheiros está pendente; pode exigir autorização no serviço.':'Os ficheiros não foram removidos. Podes tentar novamente.'}</p><button class="btn" data-a="resumeDiaryDeletion">Retomar</button><button class="btn2" data-a="settingsBack">Voltar às Definições</button>`)}
+ finally{deleting=false}
+}
+act.resumeDiaryDeletion=async()=>{let job;try{job=JSON.parse(localStorage.getItem(deleteJobKey())||'null')}catch(e){}if(job?.userId!==accountId())return alert('Não existe uma eliminação pendente nesta conta.');await runDiaryDeletion(job)};
+
+function bytesLabel(n){if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(1)+' KB';return (n/1048576).toFixed(2)+' MB'}
+async function renderOfflineSettings(){
+ const uid=accountId(),diaryId=D?.id,generation=diaryGeneration;const all=await cacheAll();
+ const files=(all||[]).filter(x=>typeof x.k==='string'&&x.k.startsWith('file:'+diaryId+'/')&&x.blob);
+ const total=files.reduce((n,x)=>n+(x.blob.size||x.size||0),0);
+ const queued=(await obAll()).filter(x=>x.diary===diaryId).length;if(!currentDiary(uid,diaryId,generation))return;
+ const rows=files.map(x=>`<div class="paper" style="margin:8px 0"><div class="row" style="align-items:center"><div style="flex:1;min-width:0"><b style="overflow-wrap:anywhere">${esc(x.name||x.k.slice(5))}</b><div class="sm">${bytesLabel(x.blob.size||x.size||0)} • Guardado em ${new Date(x.savedAt||Date.now()).toLocaleDateString()}</div></div><button class="pill bad" data-a="settingsRemoveOffline" data-i="${encodeURIComponent(x.k)}">🗑️ Remover</button></div></div>`).join('');
+ modal(`<h2>📁 Armazenamento offline</h2><div class="paper"><b>${files.length} ficheiro(s) guardado(s)</b><div class="sm">Espaço utilizado: ${bytesLabel(total)}</div><div class="sm">${queued} envio(s) pendente(s) neste diário. A fila de envios não é apagada ao limpar ficheiros.</div></div>${rows||'<p class="sm">Ainda não há ficheiros guardados offline neste dispositivo.</p>'}<button class="btn2" data-a="settingsClearOffline" ${files.length?'':'disabled'}>🧹 Remover todos os ficheiros guardados</button><button class="btn" data-a="settingsBack">← Voltar às Definições</button>`)
+}
+act.settingsBack=()=>D?openSettings():act.closeModal();
+act.settingsOffline=()=>renderOfflineSettings().catch(e=>alert('Não foi possível consultar o armazenamento local: '+e.message));
+act.settingsRemoveOffline=async i=>{const k=decodeURIComponent(i);if(!D||!k.startsWith('file:'+D.id+'/'))return;if(!confirm('Remover apenas esta cópia guardada neste dispositivo? O ficheiro original na nuvem não será apagado.'))return;await tx('cache','readwrite',st=>st.delete(k));await renderOfflineSettings()};
+act.settingsClearOffline=async()=>{if(!confirm('Remover todas as cópias offline deste dispositivo? Os ficheiros na nuvem e os envios pendentes serão mantidos.'))return;const uid=accountId(),diaryId=D?.id,generation=diaryGeneration,all=await cacheAll();for(const x of all||[]){if(!currentDiary(uid,diaryId,generation))return;if(typeof x.k==='string'&&x.k.startsWith('file:'+diaryId+'/'))await tx('cache','readwrite',st=>st.delete(x.k));}await renderOfflineSettings()};
+// Participantes: mostrar primeiro a cópia local e atualizar a nuvem sem bloquear a abertura.
+const participantCacheKey=id=>'participants:'+id;
+let participantRefreshToken=0;
+function currentOnlineIds(){
+ const out=new Set();
+ try{if(chan&&typeof chan.presenceState==='function'){const state=chan.presenceState()||{};Object.keys(state).forEach(k=>{if((state[k]||[]).length)out.add(k)})}}catch(e){}
+ return out;
+}
+function renderGuestsPanel(members,opts={}){
+ const online=currentOnlineIds();
+ const list=(members||[]).map(m=>{
+  const uid=m.user_id,active=online.has(uid);
+  const state=uid===me?'Tu • este dispositivo':active?'Online agora':'Sem presença online';
+  return `<div class="paper" style="margin:8px 0"><div class="row" style="align-items:center"><div style="flex:1;min-width:0"><b>${esc(m.name||'Participante')}</b><div class="sm">${uid===me?'Tu':m.role==='dono'?'Dono':'Convidado'} · ${state}</div></div>${isOwner&&uid!==me&&m.role!=='dono'?`<button class="pill bad" data-a="settingsRemoveGuest" data-i="${esc(uid)}">Remover</button>`:''}</div></div>`
+ }).join('');
+ modal(`<h2>👥 Quem está neste diário</h2><p class="sm">${(members||[]).length} participante(s)${opts.updating?' · A verificar novas entradas…':opts.offline?' · Lista guardada neste dispositivo':' · Lista atualizada'}</p>${list||'<p class="sm">Ainda não há participantes guardados neste dispositivo.</p>'}${opts.error?`<p class="sm">A atualização online não foi possível. A lista guardada continua disponível.</p>`:''}${isOwner?`<div class="paper"><b>Convidar alguém</b><p class="sm">Partilha este código. A pessoa deve entrar na aplicação e escolher “Entrar num diário”.</p><div style="font-size:22px;font-weight:700;letter-spacing:2px;text-align:center;padding:10px">${esc(D.key)}</div><button class="btn2" data-a="settingsCopyKey">📋 Copiar código</button></div>`:''}<button class="btn" data-a="settingsBack">← Voltar às Definições</button>`);$('#mc').dataset.panel='guests';
+}
+async function refreshParticipantsInBackground(id,token){
+ const uid=accountId(),generation=diaryGeneration;
+ if(!navigator.onLine||!D||D.id!==id)return;
+ try{
+  const {data:rows,error}=await sb.from('members').select('user_id,role').eq('diary_id',id);
+  if(error)throw error;
+  const ids=(rows||[]).map(x=>x.user_id).filter(Boolean);let profs=[];
+  if(ids.length){const {data,error:pe}=await sb.from('profiles').select('id,name').in('id',ids);if(pe)throw pe;profs=data||[]}
+  if(!currentDiary(uid,id,generation))return;
+  const namesById=Object.fromEntries(profs.map(x=>[x.id,x.name]));
+  const fresh=(rows||[]).map(m=>({user_id:m.user_id,role:m.role,name:namesById[m.user_id]||names[m.user_id]||'Participante'}));
+  await idbPut({k:participantCacheKey(id),members:fresh,savedAt:Date.now()});
+  if(currentDiary(uid,id,generation)&&token===participantRefreshToken&&$('#mc').dataset.panel==='guests'&&!$('#modal').classList.contains('hidden'))renderGuestsPanel(fresh,{updating:false});
+ }catch(e){
+  if(currentDiary(uid,id,generation)&&token===participantRefreshToken&&$('#mc').dataset.panel==='guests'&&!$('#modal').classList.contains('hidden')){
+   const cached=await idbGet(participantCacheKey(id));if(!currentDiary(uid,id,generation)||token!==participantRefreshToken)return;renderGuestsPanel(cached?.members||[],{offline:!navigator.onLine,error:true});
+  }
+ }
+}
+act.settingsGuests=async()=>{
+ act.closeModal();
+ const uid=accountId(),id=D?.id;if(!id)return;const token=++participantRefreshToken,cached=await idbGet(participantCacheKey(id));if(accountId()!==uid||D?.id!==id||token!==participantRefreshToken)return;
+ if(cached&&Array.isArray(cached.members))renderGuestsPanel(cached.members,{offline:!navigator.onLine,updating:navigator.onLine});
+ else renderGuestsPanel([], {offline:!navigator.onLine,updating:navigator.onLine});
+ if(navigator.onLine)refreshParticipantsInBackground(id,token);
+};
+act.settingsCopyKey=async()=>{try{await navigator.clipboard.writeText(D.key);alert('Código copiado!')}catch(e){alert('Código do diário: '+D.key)}};
+act.settingsRemoveGuest=async id=>{const uid=accountId(),diaryId=D?.id,generation=diaryGeneration;if(!isOwner)return alert('Só o dono pode gerir os participantes.');if(!confirm('Remover este participante do diário? Os conteúdos que já enviou não serão apagados.'))return;const {error}=await sb.from('members').delete().eq('diary_id',D.id).eq('user_id',id).neq('role','dono');if(!currentDiary(uid,diaryId,generation))return;if(error)return alert('Não foi possível remover o participante: '+error.message);act.settingsGuests()};
+
+
+/* ===== Offline: fila de envio, cache e estado da ligação ===== */
+const accountDatabases=new Map();
+function accountDatabase(uid){if(!uid)return Promise.reject(new Error('Inicia sessão para consultar os dados locais.'));if(accountDatabases.has(uid))return accountDatabases.get(uid);const idb=new Promise((res,rej)=>{const r=indexedDB.open('diario-db-account-'+uid,1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('outbox',{keyPath:'id'});d.createObjectStore('cache',{keyPath:'k'})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+idb.catch(()=>{});accountDatabases.set(uid,idb);return idb}
+const tx=async(st,mode,fn)=>{const uid=accountId(),d=await accountDatabase(uid);if(accountId()!==uid)throw new Error('A sessão mudou.');return new Promise((res,rej)=>{const t=d.transaction(st,mode),r=fn(t.objectStore(st));t.oncomplete=()=>accountId()===uid?res(r&&r.result):rej(new Error('A sessão mudou.'));t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error||new Error('Não foi possível guardar os dados locais.'))})};
+const ownedQueue=(rows,uid)=>uid?(rows||[]).filter(row=>row.userId===uid):[];
+const obPut=it=>{const uid=accountId();if(!uid||it.userId!==uid)throw new Error('A conta do envio não corresponde à sessão.');return tx('outbox','readwrite',s=>s.put(it))};
+const obDel=async id=>{const uid=accountId(),item=await tx('outbox','readonly',s=>s.get(id));if(item?.userId===uid&&accountId()===uid)return tx('outbox','readwrite',s=>s.delete(id))};
+const obAll=async()=>{const uid=accountId();if(!uid)return [];return ownedQueue(await tx('outbox','readonly',s=>s.getAll()),uid).filter(it=>!diaryBlocked(uid,it.diary))};
+const cacheAll=async()=>{if(!accountId())return [];return tx('cache','readonly',s=>s.getAll())};
+const idbPut=o=>tx('cache','readwrite',s=>s.put(o)).then(()=>true).catch(()=>false),idbGet=k=>tx('cache','readonly',s=>s.get(k)).catch(()=>null);
+async function requestPersistentStorage(){try{if(navigator.storage&&navigator.storage.persist){const already=await navigator.storage.persisted();if(!already)await navigator.storage.persist()}}catch(e){/* O navegador pode não permitir armazenamento persistente. */}}
+const offlineKey=path=>'file:'+path;
+const fileCacheJobs=new Map();
+async function cacheRemoteFile(f){
+ if(!f||!f.path||!navigator.onLine)return false;
+ const uid=accountId(),diaryId=D?.id,generation=diaryGeneration,key=offlineKey(f.path),old=await idbGet(key);if(!currentDiary(uid,diaryId,generation))return false;if(old&&old.blob)return true;
+ const jobKey=uid+':'+generation+':'+key;if(fileCacheJobs.has(jobKey))return fileCacheJobs.get(jobKey);
+ const job=(async()=>{try{
+  const {data,error}=await sb.storage.from(BUCKET).createSignedUrl(f.path,900);if(error)throw error;
+  const response=await fetch(data.signedUrl);if(!response.ok)throw new Error('Falha ao descarregar');
+  const blob=await response.blob();
+  if(!currentDiary(uid,diaryId,generation))return false;
+  await idbPut({k:key,blob,name:f.name,type:f.type||blob.type||'application/octet-stream',size:f.size||blob.size,savedAt:Date.now(),diaryId:D&&D.id||null,metadata:{path:f.path,name:f.name,size:f.size||blob.size,type:f.type||blob.type||'application/octet-stream'}});
+  return true;
+ }catch(e){return false}finally{fileCacheJobs.delete(jobKey)}})();
+ fileCacheJobs.set(jobKey,job);return job;
+}
+async function refreshOfflineLabels(arr){for(const f of (arr||[])){const el=document.querySelector(`[data-offline-path="${CSS.escape(f.path)}"]`);if(!el)continue;const saved=await idbGet(offlineKey(f.path));el.textContent=saved&&saved.blob?'• Disponível offline':'• ainda não guardado offline';el.style.color=saved&&saved.blob?'#27834a':'var(--mut)'}}
+async function cacheReceivedFiles(t,rows){
+ const uid=accountId(),diaryId=D?.id,generation=diaryGeneration;const all=[];for(const row of rows||[]){if(t==='moments'&&row.file)all.push(row.file);else all.push(...vf(row.files))}
+ // Remove duplicados e descarrega em background, sem bloquear a navegação.
+ const unique=[...new Map(all.filter(f=>f&&f.path).map(f=>[f.path,f])).values()];
+ for(let i=0;i<unique.length;i+=3){if(!currentDiary(uid,diaryId,generation))return;const batch=unique.slice(i,i+3);await Promise.allSettled(batch.map(f=>cacheRemoteFile(f).then(()=>refreshOfflineLabels([f]))));}
+}
+let OB=[],flushing=false,ct,seenAt=0;
+const isNet=e=>!navigator.onLine||serviceAvailable===false||/fetch|network|load failed|timeout|abort/i.test((e&&(e.message||e.name))||'');
+const needNet=()=>{if(navigator.onLine&&serviceAvailable!==false)return true;alert('Sem ligação: só consegues editar ou apagar quando estiveres online.');return false};
+function updateBadge(){const n=OB.length,el=$('#net');if(el)el.textContent=(!navigator.onLine?'✈️ Sem internet':serviceAvailable===false?'⚠️ Serviço indisponível':serviceAvailable===true?'📶 Ligado':'📶 A verificar')+(n?' • ⏳ '+n+' pendente'+(n>1?'s':''):'')}
+async function obRefresh(){const uid=accountId(),generation=diaryGeneration;let rows=[];try{rows=((await obAll())||[]).sort((a,b)=>a.ts-b.ts)}catch(e){}if(accountId()!==uid||diaryGeneration!==generation)return;OB=rows;updateBadge()}
+function cacheSave(){clearTimeout(ct);const uid=accountId(),diaryId=D?.id,generation=diaryGeneration;ct=setTimeout(()=>{if(uid&&currentDiary(uid,diaryId,generation)){const snapshot={k:'d:'+D.id,D,role,S,names,savedAt:Date.now(),schemaVersion:3,userId:uid};idbPut(snapshot);idbPut({k:'offline:manifest:'+D.id,diaryId:D.id,savedAt:snapshot.savedAt,sections:Object.fromEntries(Object.entries(S).map(([k,v])=>[k,Array.isArray(v)?v.length:0]))})}},120)}
+async function enqueue(table,row,fl){const uid=accountId(),diaryId=D?.id,generation=diaryGeneration;if(!accountId()||!D)throw new Error('Inicia sessão e abre um diário antes de guardar.');await obPut({userId:accountId(),id:crypto.randomUUID(),diary:D.id,table,row,files:fl,ts:Date.now()});if(!currentDiary(uid,diaryId,generation))return;await obRefresh();if(D?.id===diaryId)draw();flush()}
+act.cancelOb=async i=>{const uid=accountId(),diaryId=D?.id,generation=diaryGeneration;await obDel(i);await obRefresh();if(currentDiary(uid,diaryId,generation))draw()};
+async function flush(){
+ if(flushing||deleting||!navigator.onLine||!accountId())return;const uid=accountId();const guard=()=>{if(accountId()!==uid)throw new Error('A sessão mudou. O envio ficou guardado na conta original.')};flushing=true;uploadActive=true;
+ try{if(!await verifyAccount())return;for(const it of await obAll().then(a=>a.sort((x,y)=>x.ts-y.ts))){
+  try{
+   guard();if(it.userId!==uid||diaryBlocked(uid,it.diary))continue;
+   const{data:membership,error:membershipError}=await sb.from('members').select('role').eq('user_id',uid).eq('diary_id',it.diary).maybeSingle();guard();if(membershipError)throw membershipError;if(!membership){await purgeDiaryLocal(it.diary);continue}
+   const row={...it.row,id:it.id,diary_id:it.diary,author_id:uid};
+   // No chat, publica primeiro o texto; os anexos seguem em segundo plano e são associados quando terminarem.
+   // Assim, uma mensagem com ficheiros não fica invisível até acabar o upload completo.
+   const publishTextFirst=it.table==='chat_messages'&&String(it.row.body||'').trim().length>0;
+   if(publishTextFirst){const{error}=await sb.from(it.table).upsert({...row,files:[]},{onConflict:'id',ignoreDuplicates:true});if(error)throw error;guard();}
+   const fs=[];
+   for(let i=0;i<it.files.length;i++){const f=it.files[i],path=it.diary+'/'+it.id+'-'+i+'-'+f.name.replace(/[^\w.\-]+/g,'_');
+    const qkey=it.id+'-'+i;uploadStates.set(qkey,{diaryId:it.diary,name:f.name,pct:0,status:'Na fila'});renderUploadQueue();const finalPath=await tusUpload(f,path,p=>{if(D?.id!==it.diary||accountId()!==uid||diaryBlocked(uid,it.diary))return;uploadStates.set(qkey,{diaryId:it.diary,name:f.name,pct:p,status:p>=100?'Concluído':'A enviar / a retomar'});renderUploadQueue()});uploadStates.delete(qkey);renderUploadQueue();
+    guard();if(diaryBlocked(uid,it.diary))throw new Error('O acesso a este diário foi revogado.');fs.push({path:finalPath,name:f.name,type:f.type,size:f.size})}
+   if(it.table==='moments')row.file=fs[0];else row.files=fs;
+   guard();if(diaryBlocked(uid,it.diary))throw new Error('O acesso a este diário foi revogado.');const result=publishTextFirst?await sb.from(it.table).update({files:fs}).eq('id',it.id):await sb.from(it.table).upsert(row,{onConflict:'id',ignoreDuplicates:true});
+   guard();if(result.error)throw result.error;
+   await obDel(it.id);await obRefresh();if(D&&D.id===it.diary)await load(it.table);
+  }catch(e){if(accountId()!==uid)break;if(isNet(e)||!navigator.onLine){msg('Envio pausado. Será retomado quando a ligação regressar.');break}alert('Não foi possível enviar: '+((e&&e.message)||'erro'));break}
+ }}catch(e){if(accountId()===uid)msg(friendly(e))}finally{flushing=false;uploadActive=false;if(document.visibilityState==='hidden')lockApp();await obRefresh();if(D)draw()}}
+function markSeen(){if(!D||!navigator.onLine||tab!=='chat')return;const last=S.chat_messages.reduce((m,c)=>Math.max(m,Date.parse(c.created_at)),0);if(!last||last<=seenAt)return;seenAt=last;sb.from('chat_seen').upsert({diary_id:D.id,user_id:me,seen_at:new Date().toISOString()},{onConflict:'diary_id,user_id'}).then(()=>{})}
+addEventListener('online',async()=>{updateBadge();if(!await verifyAccount())return;if(D)await refreshDiaryFromCloud(D.id,true);flush()});
+addEventListener('offline',updateBadge);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){if($('#book').classList.contains('open'))lockApp()}else{if(!pinUnlocked&&$('#book').classList.contains('open'))pinGate();if(accountId()&&navigator.onLine){if(D)refreshDiaryFromCloud(D.id,true);else verifyAccount()}}});
+addEventListener('pagehide',()=>{stopRecording(false);clearMedia();pinUnlocked=false});
+addEventListener('pageshow',()=>{if(!pinUnlocked&&$('#book').classList.contains('open'))pinGate()});
+setInterval(()=>{if(OB.length)flush()},15000);
+setInterval(()=>{if(accountId()&&navigator.onLine){if(D)refreshDiaryFromCloud(D.id,true);else verifyAccount()}},60000);
+// Only the outer web shell owns guarded offline registration; native assets are local.
+
+const blockedDiaryKey=(uid,id)=>'msd_blocked_diary_v1:'+uid+':'+id;
+const diaryBlocked=(uid,id)=>!uid||localStorage.getItem(blockedDiaryKey(uid,id))==='1';
+function belongsToDiary(record,id){const k=record?.k;return typeof k==='string'&&(k==='d:'+id||k==='participants:'+id||k==='offline:manifest:'+id||k.startsWith('table:'+id+':')||k.startsWith('file:'+id+'/')||k.startsWith('tus-upload:'+id+':'))}
+async function purgeDiaryLocal(id,removePending=false){
+ const uid=accountId();if(!uid)return;localStorage.setItem(blockedDiaryKey(uid,id),'1');
+ if(D?.id===id)leaveDiary();
+ for(const x of await cacheAll()){if(accountId()!==uid)return;if(belongsToDiary(x,id))await tx('cache','readwrite',st=>st.delete(x.k))}
+ const home=await idbGet('home');if(accountId()!==uid)return;if(home?.rows)await idbPut({...home,rows:home.rows.filter(r=>r.diaries?.id!==id)});
+ if(removePending){for(const x of await tx('outbox','readonly',st=>st.getAll())){if(accountId()!==uid)return;if(x.userId===uid&&x.diary===id)await obDel(x.id)}}
+ await obRefresh();
+}
+let accountCheck=null;
+async function verifyAccount(){
+ const uid=accountId();if(!uid)return false;if(!navigator.onLine)return true;
+ if(accountCheck?.uid===uid)return accountCheck.promise;
+ const promise=(async()=>{try{
+  const{data,error}=await sb.auth.getUser();if(accountId()!==uid)return false;
+  if(!error&&data?.user?.id===uid)return true;
+  if(error&&(error.status===401||error.status===403||error.code==='user_not_found')){await signOutSafely();show('msg','err','A sessão deixou de ser válida ou a conta foi removida. Inicia sessão novamente.');return false}
+  return !!error&&isNet(error);
+ }catch(e){return accountId()===uid&&isNet(e)}})();accountCheck={uid,promise};try{return await promise}finally{if(accountCheck?.promise===promise)accountCheck=null}
+}
+
+/* Abrir / fechar um diário */
+function leaveDiary(){
+ diaryGeneration++;for(const upload of activeUploads)upload.abort();activeUploads.clear();stopRecording(false);clearMedia();clearTimeout(ct);participantRefreshToken++;D=null;me=null;role=null;isOwner=false;
+ for(const k in S)S[k]=[];names={};editId=editR=null;seenAt=0;
+ for(const id of ['dT','dX','rS','rX','cX','mC','q'])$('#'+id).value='';
+ for(const id of ['dM','rM'])$('#'+id).selectedIndex=0;
+ for(const k in pend){pend[k]=[];pv(k);$('#f-'+k).value=''}
+ for(const k in FM)delete FM[k];
+ for(const id of ['l-diario','l-chat','l-reflexos','l-momentos','dtitle','role','dkey','dmsg'])$('#'+id).textContent='';
+ $('#cx-diario').classList.add('hidden');$('#cx-reflexos').classList.add('hidden');window.__msdOwnedDelete=[];
+ uploadStates.clear();renderUploadQueue();
+ if(chan){sb.removeChannel(chan);chan=null}
+ $('#diaryApp').classList.add('hidden');$('#authApp').classList.remove('hidden');document.title='My Secret Diary';
+}
+async function closeDiary(){leaveDiary();await loadHome()}
+async function startDiary(id){
+ if(!session||!pinUnlocked)return;leaveDiary();const uid=accountId(),generation=diaryGeneration;
+ const valid=()=>accountId()===uid&&diaryGeneration===generation;
+ requestPersistentStorage();
+ $('#authApp').classList.add('hidden');$('#diaryApp').classList.remove('hidden');scrollTo(0,0);
+ $('#dtitle').textContent='A validar acesso…';
+ if(navigator.onLine){const verified=await verifyAccount();if(!valid())return;if(!verified){leaveDiary();show('msgH','err','Não foi possível validar a conta. Tenta novamente.');return}}
+ const cached=await idbGet('d:'+id);if(!valid())return;
+ let member=null;
+ if(navigator.onLine){
+  const{data,error}=await sb.from('members').select('role,diaries(id,name,key)').eq('user_id',uid).eq('diary_id',id).maybeSingle();if(!valid())return;
+  if(!error){
+   if(!data?.diaries){leaveDiary();await purgeDiaryLocal(id);if(accountId()===uid)show('msgH','err','O acesso a este diário já não está disponível.');return}
+   member=data;localStorage.removeItem(blockedDiaryKey(uid,id));
+  }else if(!isNet(error)){leaveDiary();show('msgH','err',friendly(error));return}
+ }
+ if(!member&&(!cached?.D||cached.userId!==uid||cached.D.id!==id||diaryBlocked(uid,id))){leaveDiary();show('msgH','err','Sem acesso confirmado e sem uma cópia disponível deste diário.');return}
+ D=member?.diaries||cached.D;role=member?.role||cached.role||'convidado';isOwner=role==='dono';me=uid;
+ if(cached?.userId===uid&&cached.D?.id===id){Object.keys(S).forEach(k=>{S[k]=Array.isArray(cached.S?.[k])?cached.S[k]:[]});names=cached.names||{}}
+ tab='diario';q='';day=today();filt='Tudo';await obRefresh();if(!valid())return;
+ showDiaryContent();
+ if(member){await Promise.all(Object.keys(S).map(load));if(!valid())return;refreshParticipantsInBackground(id,++participantRefreshToken);connectDiaryChannel();flush()}
+ else msg('Modo offline: a mostrar apenas a cópia deste diário guardada nesta conta.');
+}
+function showDiaryContent(resetTab=true){
+ $('#dtitle').textContent=D.name;$('#role').textContent=isOwner?'👤 Dono':'👥 Convidado';$('#dkey').textContent=isOwner?'KEY: '+D.key:'';
+ document.title=D.name+' • Diário';
+ $('#n-own').classList.toggle('hidden',!isOwner);$('#n-gst').classList.toggle('hidden',isOwner);
+ $('#ed-diario').classList.toggle('hidden',!isOwner);
+ $('#n-rfo').classList.toggle('hidden',!isOwner);$('#ed-reflexos').classList.toggle('hidden',isOwner);
+ if(resetTab)act.tab('diario');else draw();
+}
+async function refreshDiaryFromCloud(id,usingCache=false){
+ const uid=accountId(),generation=diaryGeneration;try{
+  if(!await verifyAccount()||!currentDiary(uid,id,generation))return;
+  const{data:m,error}=await sb.from('members').select('role,diaries(id,name,key)').eq('user_id',me).eq('diary_id',id).maybeSingle();
+  if(!currentDiary(uid,id,generation))return;
+  if(error){if(!isNet(error))msg('Não foi possível validar o acesso ao diário: '+error.message);return}
+  if(!m?.diaries){leaveDiary();await purgeDiaryLocal(id);if(accountId()===uid)show('msgH','err','O acesso a este diário já não está disponível.');return}
+  D=m.diaries;role=m.role;isOwner=role==='dono';showDiaryContent(false);
+  await Promise.all(Object.keys(S).map(t=>load(t)));
+  if(!currentDiary(uid,id,generation))return;
+  if(navigator.onLine)refreshParticipantsInBackground(id,++participantRefreshToken);
+  connectDiaryChannel();flush();
+ }catch(e){/* Mantém a cópia local visível quando a rede estiver indisponível. */}
+}
+function connectDiaryChannel(){
+ if(!D||!accountId())return;
+ if(chan)sb.removeChannel(chan);
+ const uid=accountId(),id=D.id,generation=diaryGeneration;
+ const channel=sb.channel('d-'+id,{config:{presence:{key:me}}});chan=channel;
+ const valid=()=>currentDiary(uid,id,generation)&&chan===channel;
+ ['pages','chat_messages','reflexos','moments','chat_seen','page_reads'].forEach(t=>channel.on('postgres_changes',{event:'*',schema:'public',table:t,filter:'diary_id=eq.'+D.id},()=>{if(valid())load(t)}));
+ // Mantém a lista local atualizada quando alguém entra ou sai do diário.
+ channel.on('postgres_changes',{event:'*',schema:'public',table:'members',filter:'diary_id=eq.'+D.id},()=>{
+  if(navigator.onLine&&valid())refreshDiaryFromCloud(id,true);
+ });
+ channel.on('presence',{event:'sync'},()=>{
+  if(!valid())return;const cachedPromise=idbGet(participantCacheKey(id));
+  cachedPromise.then(c=>{if(valid()&&c&&Array.isArray(c.members)&&$('#mc').dataset.panel==='guests'&&!$('#modal').classList.contains('hidden'))renderGuestsPanel(c.members,{updating:false})});
+ });
+ channel.subscribe(async status=>{
+  if(status==='SUBSCRIBED'&&valid()){
+   try{await channel.track({user_id:uid,online_at:new Date().toISOString()})}catch(e){}
+  }
+ });
+}
+
+
+</script>
+</body>
+</html>

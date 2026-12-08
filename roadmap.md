@@ -1,0 +1,11 @@
+# Roadmap
+- [ ] Preparar leitores locais, instalação offline no PC e estrutura Android; verificar sem alterar dados reais
+- [ ] Gerar e testar APK assinado num aparelho (aguarda compilação externa e chave de assinatura)
+- [x] Testar e corrigir isolamento na troca de diários, acesso revogado e conta eliminada em simulação
+- [x] Corrigir reprodução de vídeo ao bloquear e verificar novamente os testes isolados
+- [x] Corrigir as falhas da auditoria e verificar áudio, contas locais, documentos e operações pendentes
+- [x] Auditar código, formulários públicos, áudio e painéis simulados; relatório em docs/functional-audit.md
+- [ ] Validar login, anexos, permissões e sincronização com dados reais (aguarda sessão autorizada de teste no serviço existente)
+- [x] Trazer a app original para aqui, ligada ao Supabase atual
+- [ ] Visual novo para toda a app (aguarda direção do utilizador)
+- [ ] Reestruturações nas funções (aguarda lista do utilizador)

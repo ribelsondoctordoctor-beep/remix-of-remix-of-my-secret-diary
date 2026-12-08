@@ -1,0 +1,15 @@
+{
+  "id": "/",
+  "name": "My Secret Diary",
+  "short_name": "My Secret Diary",
+  "lang": "pt",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#120c0a",
+  "theme_color": "#5a0f1c",
+  "icons": [
+    { "src": "/icons/diary-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/diary-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
