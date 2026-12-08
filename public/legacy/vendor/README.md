@@ -12,3 +12,5 @@ Keep the accompanying license files when redistributing; they are not watermarks
 | jszip.min.js | jszip 3.10.1, dist/jszip.min.js | MIT |
 
 Fonts: IM Fell English and Karla, Google Fonts, SIL Open Font License 1.1.
+Font files: imfell-regular/italic.woff2 and karla-latin(-ext).woff2, referenced by fonts.css.
+License texts: LICENSE-*.txt beside each library.

@@ -1,5 +1,6 @@
 # Roadmap
-- [ ] Preparar leitores locais, instalação offline no PC e estrutura Android; verificar sem alterar dados reais
+- [x] Preparar leitores locais, instalação offline no PC e estrutura Android; verificado em simulação sem alterar dados reais
+- [ ] Confirmar a instalação offline no PC na app publicada (aguarda publicação)
 - [ ] Gerar e testar APK assinado num aparelho (aguarda compilação externa e chave de assinatura)
 - [x] Testar e corrigir isolamento na troca de diários, acesso revogado e conta eliminada em simulação
 - [x] Corrigir reprodução de vídeo ao bloquear e verificar novamente os testes isolados

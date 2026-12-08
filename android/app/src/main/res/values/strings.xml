@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">My Secret Diary</string>
+    <string name="title_activity_main">My Secret Diary</string>
+    <string name="package_name">com.mysecretdiary.app</string>
+    <string name="custom_url_scheme">com.mysecretdiary.app</string>
+</resources>
