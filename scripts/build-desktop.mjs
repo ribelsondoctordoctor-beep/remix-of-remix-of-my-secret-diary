@@ -19,6 +19,6 @@ await cp('electron/main.cjs', join(stage, 'main.cjs'));
 await cp('electron/package.json', join(stage, 'package.json'));
 await cp('native-dist', join(stage, 'app'), { recursive: true });
 run('npx', ['-y', '@electron/packager@20', stage, 'MySecretDiary', `--platform=${platform}`, `--arch=${arch}`,
-  `--electron-version=${ELECTRON_VERSION}`, `--out=${resolve(out)}`, '--overwrite']);
+  `--electron-version=${ELECTRON_VERSION}`, `--out=${resolve(out)}`, '--overwrite', `--icon=${resolve('electron/icon')}`]);
 await rm(stage, { recursive: true, force: true });
 console.log(`Desktop app ready in ${resolve(out)}.`);
