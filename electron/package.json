@@ -1,0 +1,8 @@
+{
+  "name": "my-secret-diary",
+  "productName": "My Secret Diary",
+  "version": "1.0.0",
+  "description": "My Secret Diary para computador, com leitura offline",
+  "author": "My Secret Diary",
+  "main": "main.cjs"
+}

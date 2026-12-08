@@ -13,7 +13,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "native:prepare": "node scripts/prepare-native.mjs",
-    "android:sync": "bun run native:prepare && cap sync android"
+    "android:sync": "bun run native:prepare && cap sync android",
+    "desktop:build": "node scripts/build-desktop.mjs"
   },
   "overrides": {
     "rolldown": "1.2.1",

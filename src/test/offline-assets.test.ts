@@ -31,4 +31,13 @@ describe('Offline reading resources', () => {
     expect(android).toContain('android.permission.RECORD_AUDIO');
     expect(android).toContain('android.permission.INTERNET');
   });
+  it('keeps the desktop app on local files, with the microphone limited to the diary', () => {
+    const main = readFileSync('electron/main.cjs', 'utf8');
+    const loads = [...main.matchAll(/loadURL\(([^)]+)\)/g)].map(m => m[1] ?? '');
+    expect(loads).toEqual(['`${own}/`']);
+    expect(main).toContain('const HOST = `127.0.0.1:${PORT}`');
+    expect(main).not.toMatch(/loadFile|nodeIntegration: true|contextIsolation: false/);
+    expect(main).toContain('origin === own && ["media", "clipboard-sanitized-write"].includes(permission)');
+    expect(readFileSync('scripts/build-desktop.mjs', 'utf8')).toContain("cp('native-dist', join(stage, 'app')");
+  });
 });

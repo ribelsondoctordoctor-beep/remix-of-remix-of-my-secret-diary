@@ -42,3 +42,5 @@ use the editor.
 - Keep legacy readers and fonts in public/legacy/vendor with source/license notes; why: local reading must not depend on external CDNs.
 - Only the root web shell registers the generated PWA worker with preview guards; cache app resources and same-origin navigations, never authenticated API responses; why: offline installation must preserve account privacy and preview safety.
 - Package the browser-only legacy app with scripts/prepare-native.mjs for Capacitor, never SSR output or a remote server.url; why: Android needs local launch assets while the web app retains TanStack routing.
+- The desktop app (electron/, built by scripts/build-desktop.mjs) serves the same native-dist files over a loopback address and grants permissions only to that origin; never load a remote site or change the product name; why: offline launch, and saved local data is tied to that address.
+- .github/workflows/build-apps.yml builds the Android APK and desktop apps; signing keys come only from repository secrets, never from files in the repository; why: anyone with the repository must not be able to sign updates.

@@ -1,7 +1,10 @@
 # Roadmap
 - [x] Preparar leitores locais, instalação offline no PC e estrutura Android; verificado em simulação sem alterar dados reais
 - [ ] Confirmar a instalação offline no PC na app publicada (aguarda publicação)
-- [ ] Gerar e testar APK assinado num aparelho (aguarda compilação externa e chave de assinatura)
+- [x] App de computador (Windows/Mac/Linux) com ficheiros locais; aberta e verificada em Linux virtual, Windows gerado mas não executado
+- [x] Compilação automática no GitHub e instruções para o Manus (docs/manus-instructions.md)
+- [ ] Ligar o projeto ao GitHub (só o utilizador pode, nas definições do projeto)
+- [ ] Gerar e testar APK assinado num aparelho (aguarda GitHub/Manus e chave de assinatura)
 - [x] Testar e corrigir isolamento na troca de diários, acesso revogado e conta eliminada em simulação
 - [x] Corrigir reprodução de vídeo ao bloquear e verificar novamente os testes isolados
 - [x] Corrigir as falhas da auditoria e verificar áudio, contas locais, documentos e operações pendentes

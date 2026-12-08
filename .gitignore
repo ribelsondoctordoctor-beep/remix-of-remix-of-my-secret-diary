@@ -33,3 +33,6 @@ dist-ssr
 
 # Generated Android web assets
 native-dist
+
+# Generated desktop app
+desktop-release
