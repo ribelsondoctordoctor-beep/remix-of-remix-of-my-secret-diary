@@ -14,7 +14,8 @@
     "test:watch": "vitest",
     "native:prepare": "node scripts/prepare-native.mjs",
     "android:sync": "bun run native:prepare && cap sync android",
-    "desktop:build": "node scripts/build-desktop.mjs"
+    "desktop:build": "node scripts/build-desktop.mjs",
+    "installer:build": "node scripts/build-installer.mjs"
   },
   "overrides": {
     "rolldown": "1.2.1",
