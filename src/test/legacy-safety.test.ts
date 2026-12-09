@@ -133,4 +133,32 @@ describe("Diary deletion recovery", () => {
     expect(pending).toBeDefined();
     expect(JSON.parse(pending ?? "null")).toMatchObject({ userId: "account-a", diaryId: "diary", phase: "storage", paths: ["diary/audio.webm"] });
   });
+  it("releases every gallery thumbnail when media is cleared", () => {
+    document.body.innerHTML = '<div class="gal-t has-img"><img src="blob:a"></div><div class="gal-t has-img"><img src="blob:b"></div>';
+    const revokeObjectURL = vi.fn();
+    const urls = new Map([["diary/a.jpg", "blob:a"], ["diary/b.jpg", "blob:b"]]);
+    const clear = new Function("thumbUrls", "URL", `let thumbObs=null;${section("function clearThumbs", "async function paintThumb")};return clearThumbs;`)(urls, { revokeObjectURL }) as () => void;
+    clear();
+    expect(revokeObjectURL.mock.calls).toEqual([["blob:a"], ["blob:b"]]);
+    expect(urls.size).toBe(0);
+    expect(document.querySelectorAll("img").length).toBe(0);
+    expect(document.querySelectorAll(".has-img").length).toBe(0);
+    expect(source).toContain("clearMedia=(orig=>function(){clearThumbs();orig()})(clearMedia);");
+  });
+
+  it("groups calendar entries by day and ignores moments without a file", () => {
+    const S = {
+      pages: [{ id: "p1", created_at: "2026-12-08" }, { id: "p2", created_at: "2026-12-08" }, { id: "p3", created_at: "2026-12-01" }],
+      reflexos: [{ id: "r1", created_at: "2026-12-01" }],
+      chat_messages: [{ created_at: "2026-12-08" }, { created_at: "2026-12-08" }, { created_at: "2026-12-08" }],
+      moments: [{ created_at: "2026-12-05", file: { path: "d/a.jpg" } }, { created_at: "2026-12-06", file: null }],
+    };
+    const index = new Function("S", "ld", `${section("function calIndex", "act.calPrev")};return calIndex;`)(S, (t: string) => t.slice(0, 10)) as () => Record<string, { pages: unknown[]; reflexos: unknown[]; chat: number; moments: unknown[] }>;
+    const days = index();
+    expect(Object.keys(days).sort()).toEqual(["2026-12-01", "2026-12-05", "2026-12-08"]);
+    expect(days["2026-12-08"]).toMatchObject({ chat: 3 });
+    expect(days["2026-12-08"]?.pages.length).toBe(2);
+    expect(days["2026-12-01"]?.reflexos.length).toBe(1);
+    expect(days["2026-12-05"]?.moments.length).toBe(1);
+  });
 });

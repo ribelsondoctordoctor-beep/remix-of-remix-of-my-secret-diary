@@ -12,4 +12,7 @@
 - [ ] Validar login, anexos, permissões e sincronização com dados reais (aguarda sessão autorizada de teste no serviço existente)
 - [x] Trazer a app original para aqui, ligada ao Supabase atual
 - [ ] Visual novo para toda a app (aguarda direção do utilizador)
-- [ ] Reestruturações nas funções (aguarda lista do utilizador)
+- [x] Reestruturação Fase 1: separador Calendário, galeria em grelha nas Memórias e barra de navegação; verificado em simulação
+- [ ] Reestruturação Fase 2: etiquetas e painel de humor (aguarda confirmação do utilizador para avançar)
+- [ ] Reestruturação Fase 3: ecrã Pro com os três planos, exportação em PDF e bloqueio automático (aguarda Fase 2 e conta PayPal comercial)
+- [ ] Guardar anexos no Backblaze B2 (aguarda nova chave do B2 e acesso do utilizador ao painel do serviço existente)

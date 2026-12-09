@@ -102,6 +102,29 @@
 #diaryApp .nav button{flex:1;padding:10px 2px;font-size:11px;background:none;color:#aaa}
 #diaryApp .nav button span{display:block;font-size:20px}
 #diaryApp .nav button.on{color:var(--gold);font-weight:800}
+#diaryApp .nav button{position:relative}
+#diaryApp .nav button.on::before{content:"";position:absolute;top:0;left:24%;right:24%;height:3px;border-radius:0 0 3px 3px;background:var(--gold)}
+#diaryApp .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:4px 16px 10px;padding:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.08)}
+#diaryApp .cal-h{text-align:center;font-size:11px;font-weight:700;color:var(--mut);padding-bottom:4px}
+#diaryApp .cal-d{aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:10px;background:none;color:var(--ink);font-size:13px;border:1px solid transparent}
+#diaryApp .cal-d i{font-style:normal;font-size:13px;line-height:14px;height:14px;color:var(--acc)}
+#diaryApp .cal-d.has{background:var(--chip);font-weight:700}
+#diaryApp .cal-d.now{border-color:var(--gold)}
+#diaryApp .cal-d.sel{background:var(--acc);color:#fff}
+#diaryApp .cal-d.sel i{color:#fff}
+#diaryApp .cal-d:disabled{opacity:.35;cursor:default}
+#diaryApp .cal-date,#diaryApp #calTitle{font:400 20px "IM Fell English",Georgia,serif}
+#diaryApp .cal-date{padding:8px 16px 0}
+#diaryApp .gal{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+@media(min-width:600px){#diaryApp .gal{grid-template-columns:repeat(4,1fr)}}
+#diaryApp .gal-t{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--card);border:1px solid var(--line);cursor:pointer;display:flex;align-items:center;justify-content:center}
+#diaryApp .gal-t img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#diaryApp .gal-i{font-size:30px;margin-bottom:18px}
+#diaryApp .gal-t.has-img .gal-i{display:none}
+#diaryApp .gal-c{position:absolute;left:0;right:0;bottom:0;padding:14px 6px 5px;font-size:11px;line-height:1.25;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.74))}
+#diaryApp .gal-c b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#diaryApp .gal-c small{display:block;font-size:10px;opacity:.85}
+#diaryApp .gal-x{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:12px}
 #diaryApp .cn{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;gap:8px}
 #diaryApp .cn input{border:1px solid var(--line);border-radius:20px;padding:8px;background:var(--card)}
 #diaryApp .bub{margin:10px 16px;border-left:4px solid var(--gold);background:var(--card);padding:10px;border-radius:0 10px 10px 0}
@@ -224,6 +247,13 @@
  <div class="grid" id="l-diario"></div>
 </section>
 
+<section id="t-calendario" class="hidden">
+ <div class="cn"><button class="pill" data-a="calPrev" aria-label="Mês anterior">‹ Anterior</button><b id="calTitle"></b><button class="pill" data-a="calNext" id="calNx" aria-label="Mês seguinte">Seguinte ›</button></div>
+ <div class="cal" id="calGrid"></div>
+ <div class="sm" style="padding:0 16px"><span id="calSum"></span><button class="pill" data-a="calToday">Hoje</button></div>
+ <div id="calDay"></div>
+</section>
+
 <section id="t-chat" class="hidden">
  <div class="cn"><button class="pill" data-a="prevDay">‹ Anterior</button><input type="date" id="dp"><button class="pill" data-a="nextDay" id="nx">Seguinte ›</button></div>
  <div class="sm" style="padding:0 16px"><span id="cd"></span><button class="pill" data-a="today">Hoje</button></div>
@@ -245,7 +275,7 @@
 </section>
 </div>
 
-<div class="nav"><button class="on" data-a="tab" data-i="diario"><span>📖</span>Diário</button><button data-a="tab" data-i="chat"><span>💬</span>Chat</button><button data-a="tab" data-i="reflexos"><span>✨</span>Reflexos</button><button data-a="tab" data-i="momentos"><span>🎞️</span>Momentos</button></div>
+<div class="nav"><button class="on" data-a="tab" data-i="diario"><span>📖</span>Diário</button><button data-a="tab" data-i="calendario"><span>📅</span>Calendário</button><button data-a="tab" data-i="chat"><span>💬</span>Chat</button><button data-a="tab" data-i="reflexos"><span>✨</span>Reflexos</button><button data-a="tab" data-i="momentos"><span>🖼️</span>Memórias</button></div>
 <div id="modal" class="hidden"><div id="mc"></div></div><div id="audioDock" class="hidden"><div class="audio-info" id="audioName">A reproduzir</div><audio id="persistentAudio" controls></audio><button type="button" data-a="closeAudio" aria-label="Fechar leitor de áudio">✕</button></div>
 
 </div>
@@ -529,7 +559,7 @@ act.rec=async(t,e)=>{
 
 /* Navegação */
 act.back=()=>closeDiary();
-act.tab=t=>{tab=t;q='';$('#q').value='';['diario','chat','reflexos','momentos'].forEach(x=>$('#t-'+x).classList.toggle('hidden',x!==t));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.i===t));scrollTo(0,0);draw()};
+act.tab=t=>{tab=t;q='';$('#q').value='';['diario','calendario','chat','reflexos','momentos'].forEach(x=>$('#t-'+x).classList.toggle('hidden',x!==t));$('#q').parentElement.classList.toggle('hidden',t==='calendario');document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.i===t));scrollTo(0,0);draw()};
 act.prevDay=()=>{day=addDay(day,-1);draw()};act.nextDay=()=>{if(day<today()){day=addDay(day,1);draw()}};act.today=()=>{day=today();draw()};act.filt=i=>{filt=i;draw()};
 
 /* Dados */
@@ -599,9 +629,41 @@ function drawMoments(){const all=[...S.moments.filter(m=>m.file&&m.file.path).ma
  $('#chips').innerHTML=['Tudo','Foto','Vídeo','Áudio','Documento','Outro'].map(k=>`<button class="chip ${k===filt?'on':''}" data-a="filt" data-i="${k}">${k==='Tudo'?'Tudo':ICON[k]+' '+k}</button>`).join('');
  const L=all.filter(m=>(filt==='Tudo'||cat(m.f)===filt)&&hit(m.f.name,m.cap,m.from,who(m.u)));
  $('#mcount').innerHTML=`<span>${L.length} ficheiros • ${all.length} no total</span>`;
- $('#l-momentos').innerHTML=L.map(m=>`<div class="paper" style="grid-column:1/-1;cursor:default"><div class="sm"><span>${m.from}</span><span>${esc(who(m.u))} • ${fd(m.t)}</span></div><h3>${esc(m.cap)}</h3>${files([m.f])}${m.mid&&m.u===me?`<div class="row"><button class="pill bad" data-a="delMoment" data-i="${esc(m.mid)}">🗑️ Apagar</button></div>`:''}</div>`).join('')||empty()}
+ const isMedia=m=>['Foto','Vídeo','Áudio'].includes(cat(m.f)),media=L.filter(isMedia),rest=L.filter(m=>!isMedia(m));
+ const tile=m=>{FM[m.f.path]=m.f;const c=cat(m.f);return `<div class="gal-t" role="button" tabindex="0" data-a="openFile" data-i="${esc(m.f.path)}"${c==='Foto'?` data-thumb="${esc(m.f.path)}"`:''} title="${esc(m.cap)} — ${esc(who(m.u))}, ${fd(m.t)}"><span class="gal-i">${ICON[c]}</span><span class="gal-c"><b>${esc(m.cap)}</b><small>${esc(who(m.u))} • ${new Date(m.t).toLocaleDateString('pt-PT',{day:'numeric',month:'short',year:'2-digit'})}</small></span>${m.mid&&m.u===me?`<button type="button" class="gal-x" data-a="delMoment" data-i="${esc(m.mid)}" aria-label="Apagar este momento">🗑️</button>`:''}</div>`};
+ $('#l-momentos').innerHTML=(media.length?`<div class="gal">${media.map(tile).join('')}</div>`:'')+rest.map(m=>`<div class="paper" style="grid-column:1/-1;cursor:default"><div class="sm"><span>${m.from}</span><span>${esc(who(m.u))} • ${fd(m.t)}</span></div><h3>${esc(m.cap)}</h3>${files([m.f])}${m.mid&&m.u===me?`<div class="row"><button class="pill bad" data-a="delMoment" data-i="${esc(m.mid)}">🗑️ Apagar</button></div>`:''}</div>`).join('')||empty();watchThumbs()}
 
-function draw(){if(!D)return;({diario:drawDiario,chat:drawChat,reflexos:drawReflex,momentos:drawMoments})[tab]()}
+/* Miniaturas da galeria: só de ficheiros já guardados neste dispositivo, libertadas ao bloquear ou sair. */
+const thumbUrls=new Map();let thumbObs=null;
+function clearThumbs(){if(thumbObs){thumbObs.disconnect();thumbObs=null}for(const u of thumbUrls.values())URL.revokeObjectURL(u);thumbUrls.clear();document.querySelectorAll('.gal-t img').forEach(i=>{i.parentElement.classList.remove('has-img');i.remove()})}
+async function paintThumb(el){const path=el.dataset.thumb;if(!path||el.querySelector('img'))return;const uid=accountId(),diaryId=D?.id,generation=diaryGeneration;let url=thumbUrls.get(path);
+ if(!url){let rec=null;try{rec=await idbGet(offlineKey(path))}catch(e){}if(!uid||!currentDiary(uid,diaryId,generation)||!pinUnlocked||!rec||!rec.blob)return;url=thumbUrls.get(path);if(!url){url=URL.createObjectURL(rec.blob);thumbUrls.set(path,url)}}
+ if(!el.isConnected||el.querySelector('img'))return;const img=document.createElement('img');img.alt='';img.decoding='async';img.onerror=()=>{el.classList.remove('has-img');img.remove()};img.src=url;el.prepend(img);el.classList.add('has-img')}
+function watchThumbs(){if(thumbObs){thumbObs.disconnect();thumbObs=null}const els=[...document.querySelectorAll('#l-momentos [data-thumb]')];if(!els.length)return;if(!('IntersectionObserver' in window)){els.forEach(paintThumb);return}const obs=thumbObs=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){obs.unobserve(x.target);paintThumb(x.target)}}),{rootMargin:'200px'});els.forEach(el=>obs.observe(el))}
+clearMedia=(orig=>function(){clearThumbs();orig()})(clearMedia);
+hidePin=(orig=>function(){orig();try{if(D)draw()}catch(e){}})(hidePin);
+
+/* Calendário */
+let calMonth=today().slice(0,7),calSel=today();
+const isDay=i=>/^\d{4}-\d{2}-\d{2}$/.test(i||'');
+function calShift(n){const x=new Date(calMonth+'-15T12:00');x.setMonth(x.getMonth()+n);calMonth=ld(x).slice(0,7)}
+function calIndex(){const m={},at=t=>{const k=ld(t);return m[k]||(m[k]={pages:[],reflexos:[],chat:0,moments:[]})};S.pages.forEach(p=>at(p.created_at).pages.push(p));S.reflexos.forEach(r=>at(r.created_at).reflexos.push(r));S.chat_messages.forEach(c=>{at(c.created_at).chat++});S.moments.forEach(x=>{if(x.file&&x.file.path)at(x.created_at).moments.push(x)});return m}
+act.calPrev=()=>{calShift(-1);draw()};act.calNext=()=>{if(calMonth<today().slice(0,7)){calShift(1);draw()}};act.calToday=()=>{calSel=today();calMonth=calSel.slice(0,7);draw()};
+act.calPick=i=>{if(isDay(i)&&i<=today()){calSel=i;draw()}};
+act.calChat=i=>{if(isDay(i)){act.tab('chat');day=i;draw()}};
+function drawCalendar(){const idx=calIndex(),[y,mo]=calMonth.split('-').map(Number),first=new Date(y,mo-1,1),n=new Date(y,mo,0).getDate(),lead=(first.getDay()+6)%7,td=today();
+ const mt=first.toLocaleDateString('pt-PT',{month:'long',year:'numeric'});$('#calTitle').textContent=mt.charAt(0).toUpperCase()+mt.slice(1);$('#calNx').disabled=calMonth>=td.slice(0,7);
+ let h=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'].map(d=>`<div class="cal-h">${d}</div>`).join('')+'<div></div>'.repeat(lead),active=0;
+ for(let d=1;d<=n;d++){const k=calMonth+'-'+String(d).padStart(2,'0'),e=idx[k],top=e&&(e.pages[0]||e.reflexos[0]);if(e)active++;h+=`<button type="button" class="cal-d${e?' has':''}${k===calSel?' sel':''}${k===td?' now':''}" data-a="calPick" data-i="${k}" aria-label="${esc(fd(k))}${e?' — com registos':''}"${k>td?' disabled':''}><span>${d}</span><i>${top?moodIcon(top.mood):e?'•':''}</i></button>`}
+ $('#calGrid').innerHTML=h;$('#calSum').textContent=active?active+(active===1?' dia com registos neste mês':' dias com registos neste mês'):'Sem registos neste mês';
+ const e=idx[calSel];let out=`<div class="cal-date">${esc(fd(calSel))}</div>`;
+ if(!e)out+='<div class="empty">Nada guardado neste dia.</div>';
+ else{if(e.pages.length||e.reflexos.length)out+='<div class="grid">'+e.pages.map(p=>`<div class="paper" data-a="openPage" data-i="${esc(p.id)}"><div class="sm"><span>📖 Diário</span><span>${moodIcon(p.mood)} ${esc(p.mood)}</span></div><h3>${esc(p.title)}</h3><p>${esc((p.body||'').slice(0,90))}</p></div>`).join('')+e.reflexos.map(r=>`<div class="paper" data-a="openReflex" data-i="${esc(r.id)}"><div class="sm"><span>✨ Reflexo ${esc(r.num)}</span><span>${moodIcon(r.mood)} ${esc(r.mood)}</span></div><h3>${esc(r.sub||'Reflexo '+r.num)}</h3><p>${esc((r.body||'').slice(0,90))}</p></div>`).join('')+'</div>';
+  if(e.chat)out+=`<div style="margin:0 16px"><button class="btn2" data-a="calChat" data-i="${calSel}">💬 ${e.chat} ${e.chat===1?'mensagem':'mensagens'} no Chat — abrir este dia</button></div>`;
+  if(e.moments.length)out+=`<div class="card"><b>🎞️ Momentos deste dia</b>${files(e.moments.map(x=>x.file))}</div>`}
+ $('#calDay').innerHTML=out}
+
+function draw(){if(!D)return;({diario:drawDiario,calendario:drawCalendar,chat:drawChat,reflexos:drawReflex,momentos:drawMoments})[tab]()}
 
 /* Eventos */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&act[b.dataset.a])act[b.dataset.a](b.dataset.i,e)});
@@ -869,7 +931,8 @@ function leaveDiary(){
  for(const id of ['dM','rM'])$('#'+id).selectedIndex=0;
  for(const k in pend){pend[k]=[];pv(k);$('#f-'+k).value=''}
  for(const k in FM)delete FM[k];
- for(const id of ['l-diario','l-chat','l-reflexos','l-momentos','dtitle','role','dkey','dmsg'])$('#'+id).textContent='';
+ calMonth=today().slice(0,7);calSel=today();
+ for(const id of ['l-diario','l-chat','l-reflexos','l-momentos','calGrid','calDay','calSum','calTitle','dtitle','role','dkey','dmsg'])$('#'+id).textContent='';
  $('#cx-diario').classList.add('hidden');$('#cx-reflexos').classList.add('hidden');window.__msdOwnedDelete=[];
  uploadStates.clear();renderUploadQueue();
  if(chan){sb.removeChannel(chan);chan=null}
