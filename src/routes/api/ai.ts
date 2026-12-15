@@ -21,10 +21,7 @@ function errorResponse(error: unknown): Response {
     return json({ error: error.code, message: error.message }, error.status);
   }
   console.error("POST /api/ai failed", error);
-  return json(
-    { error: "internal_error", message: "Erro interno no servidor de IA." },
-    500,
-  );
+  return json({ error: "internal_error", message: "Erro interno no servidor de IA." }, 500);
 }
 
 // POST /api/ai — authenticated proxy to the owner's free Gemini key.
@@ -50,9 +47,7 @@ export const Route = createFileRoute("/api/ai")({
             );
           }
 
-          const userId = await requireSupabaseUserId(
-            request.headers.get("authorization"),
-          );
+          const userId = await requireSupabaseUserId(request.headers.get("authorization"));
           if (!aiRateLimiter.allow(userId)) {
             return json(
               {

@@ -15,9 +15,7 @@ const ENV_MODEL = "gemini-3.5-flash-lite";
 
 describe("Gemini key resolution", () => {
   it("prefers GEMINI_API_KEY and falls back to GOOGLE_API_KEY", () => {
-    expect(getGeminiApiKey({ GEMINI_API_KEY: "gem-key", GOOGLE_API_KEY: "g" })).toBe(
-      "gem-key",
-    );
+    expect(getGeminiApiKey({ GEMINI_API_KEY: "gem-key", GOOGLE_API_KEY: "g" })).toBe("gem-key");
     expect(getGeminiApiKey({ GOOGLE_API_KEY: "g" })).toBe("g");
   });
 });
@@ -53,29 +51,23 @@ describe("parseGenerateInput", () => {
       parseGenerateInput({ messages: [{ role: "system", content: "x" }] }, ENV_MODEL),
     ).toThrowError(AiHttpError);
     expect(() =>
-      parseGenerateInput(
-        { prompt: "x", model: "gemini-4-carbon" },
-        ENV_MODEL,
-      ),
+      parseGenerateInput({ prompt: "x", model: "gemini-4-carbon" }, ENV_MODEL),
     ).toThrowError(expect.objectContaining({ code: "model_not_allowed" }));
   });
 
   it("limits oversized content", () => {
-    expect(() =>
-      parseGenerateInput({ prompt: "x".repeat(60_001) }, ENV_MODEL),
-    ).toThrowError(AiHttpError);
+    expect(() => parseGenerateInput({ prompt: "x".repeat(60_001) }, ENV_MODEL)).toThrowError(
+      AiHttpError,
+    );
   });
 });
 
 describe("buildGeminiBody / extractGeminiText", () => {
   it("maps messages and system instruction to the Gemini shape", () => {
-    const input = parseGenerateInput(
-      { system: "Sê breve.", prompt: "Oi" },
-      ENV_MODEL,
-    );
+    const input = parseGenerateInput({ system: "Sê breve.", prompt: "Oi" }, ENV_MODEL);
     const body = buildGeminiBody(input);
-    expect(body.contents).toEqual([{ role: "user", parts: [{ text: "Oi" }] }]);
-    expect(body.systemInstruction).toEqual({ parts: [{ text: "Sê breve." }] });
+    expect(body["contents"]).toEqual([{ role: "user", parts: [{ text: "Oi" }] }]);
+    expect(body["systemInstruction"]).toEqual({ parts: [{ text: "Sê breve." }] });
   });
 
   it("joins text parts and rejects empty candidates", () => {
@@ -111,13 +103,14 @@ describe("generateWithGemini", () => {
   });
 
   it("maps upstream 429 to a friendly rate-limit error", async () => {
-    const fetchFn = vi.fn(async () =>
-      new Response(JSON.stringify({ error: "quota" }), { status: 429 }),
+    const fetchFn = vi.fn(
+      async () => new Response(JSON.stringify({ error: "quota" }), { status: 429 }),
     ) as unknown as typeof fetch;
     const input = parseGenerateInput({ prompt: "oi" }, ENV_MODEL);
-    await expect(
-      generateWithGemini(input, { apiKey: "k", fetchFn }),
-    ).rejects.toMatchObject({ status: 429, code: "rate_limited" });
+    await expect(generateWithGemini(input, { apiKey: "k", fetchFn })).rejects.toMatchObject({
+      status: 429,
+      code: "rate_limited",
+    });
   });
 });
 
@@ -137,23 +130,24 @@ describe("requireSupabaseUserId", () => {
     const fetchFn = vi.fn(async (url: string, init: RequestInit) => {
       expect(url).toBe("https://example.supabase.co/auth/v1/user");
       const headers = init.headers as Record<string, string>;
-      expect(headers.apikey).toBe("anon-key");
-      expect(headers.Authorization).toBe("Bearer good-token");
+      expect(headers["apikey"]).toBe("anon-key");
+      expect(headers["Authorization"]).toBe("Bearer good-token");
       return new Response(JSON.stringify({ id: "user-1" }), { status: 200 });
     }) as unknown as typeof fetch;
 
-    await expect(
-      requireSupabaseUserId("Bearer good-token", { env, fetchFn }),
-    ).resolves.toBe("user-1");
+    await expect(requireSupabaseUserId("Bearer good-token", { env, fetchFn })).resolves.toBe(
+      "user-1",
+    );
   });
 
   it("rejects a token Supabase refuses", async () => {
-    const fetchFn = vi.fn(async () =>
-      new Response("no", { status: 401 }),
+    const fetchFn = vi.fn(
+      async () => new Response("no", { status: 401 }),
     ) as unknown as typeof fetch;
-    await expect(
-      requireSupabaseUserId("Bearer bad", { env, fetchFn }),
-    ).rejects.toMatchObject({ status: 401, code: "unauthorized" });
+    await expect(requireSupabaseUserId("Bearer bad", { env, fetchFn })).rejects.toMatchObject({
+      status: 401,
+      code: "unauthorized",
+    });
   });
 });
 

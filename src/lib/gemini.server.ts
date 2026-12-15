@@ -20,7 +20,7 @@ export const GEMINI_FREE_MODELS = [
 ] as const;
 
 const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta";
-const MODEL_RE = /^[a-z0-9][a-z0-9.\-]*$/i;
+const MODEL_RE = /^[a-z0-9][a-z0-9.-]*$/i;
 
 const MAX_SYSTEM_CHARS = 2_000;
 const MAX_MESSAGE_CHARS = 12_000;
@@ -57,8 +57,7 @@ export interface GenerateInput {
 type EnvLike = Record<string, string | undefined>;
 
 function readEnv(name: string): string | undefined {
-  const fromProcess =
-    typeof process !== "undefined" ? process.env?.[name] : undefined;
+  const fromProcess = typeof process !== "undefined" ? process.env?.[name] : undefined;
   if (fromProcess) return fromProcess;
   const fromMeta = (import.meta.env as EnvLike)[name];
   return fromMeta || undefined;
@@ -76,8 +75,7 @@ export function getGeminiApiKey(env: EnvLike = {}): string | undefined {
 }
 
 export function getGeminiEnvModel(env: EnvLike = {}): string {
-  const configured =
-    env["GEMINI_MODEL"] || readEnv("GEMINI_MODEL") || GEMINI_DEFAULT_MODEL;
+  const configured = env["GEMINI_MODEL"] || readEnv("GEMINI_MODEL") || GEMINI_DEFAULT_MODEL;
   return MODEL_RE.test(configured) ? configured : GEMINI_DEFAULT_MODEL;
 }
 
@@ -160,8 +158,7 @@ export function parseGenerateInput(
       }
       const rawRole = item["role"];
       const rawContent = item["content"];
-      const role =
-        rawRole === "model" ? "model" : rawRole === "user" ? "user" : null;
+      const role = rawRole === "model" ? "model" : rawRole === "user" ? "user" : null;
       if (!role || typeof rawContent !== "string" || !rawContent.trim()) {
         throw new AiHttpError(
           400,
@@ -201,13 +198,7 @@ export function parseGenerateInput(
     model: resolveModel(body["model"], envModel),
     temperature: clampNumber(body["temperature"], 0.7, 0, 2, "temperature"),
     maxOutputTokens: Math.round(
-      clampNumber(
-        body["maxOutputTokens"],
-        1024,
-        1,
-        MAX_OUTPUT_TOKENS_CAP,
-        "maxOutputTokens",
-      ),
+      clampNumber(body["maxOutputTokens"], 1024, 1, MAX_OUTPUT_TOKENS_CAP, "maxOutputTokens"),
     ),
   };
 }
@@ -322,20 +313,18 @@ export async function generateWithGemini(
 // and RLS still protects the data; env overrides win when set.
 
 const DEFAULT_SUPABASE_URL = "https://nxfmcrqorujuppoacshm.supabase.co";
-const DEFAULT_SUPABASE_ANON_KEY =
-  "sb_publishable_gbULr7zK3CU6jGIDhLrVDg_uZD38tSq";
+const DEFAULT_SUPABASE_ANON_KEY = "sb_publishable_gbULr7zK3CU6jGIDhLrVDg_uZD38tSq";
 
 export function getSupabaseServerConfig(env: EnvLike = {}): {
   url: string;
   anonKey: string;
 } {
   return {
-    url: (env.SUPABASE_URL || readEnv("SUPABASE_URL") || DEFAULT_SUPABASE_URL).replace(
+    url: (env["SUPABASE_URL"] || readEnv("SUPABASE_URL") || DEFAULT_SUPABASE_URL).replace(
       /\/$/,
       "",
     ),
-    anonKey:
-      env.SUPABASE_ANON_KEY || readEnv("SUPABASE_ANON_KEY") || DEFAULT_SUPABASE_ANON_KEY,
+    anonKey: env["SUPABASE_ANON_KEY"] || readEnv("SUPABASE_ANON_KEY") || DEFAULT_SUPABASE_ANON_KEY,
   };
 }
 
@@ -366,7 +355,7 @@ export async function requireSupabaseUserId(
     throw new AiHttpError(401, "unauthorized", "Sessão inválida ou expirada.");
   }
   const user: unknown = await response.json().catch(() => null);
-  const id = isRecord(user) ? user.id : undefined;
+  const id = isRecord(user) ? user["id"] : undefined;
   if (typeof id !== "string" || !id) {
     throw new AiHttpError(401, "unauthorized", "Sessão inválida ou expirada.");
   }
